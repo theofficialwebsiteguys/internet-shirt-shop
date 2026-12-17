@@ -1,0 +1,66 @@
+@use 'tokens' as *;
+
+.cart {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+
+@media (min-width: $bp-md) {
+  .cart {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+    gap: var(--space-7);
+  }
+}
+
+.cart__table {
+  margin-bottom: var(--space-4);
+}
+
+.cart__table td {
+  vertical-align: middle;
+}
+
+.cart__image img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  background: var(--color-surface);
+}
+
+.cart__qty {
+  width: 72px;
+  min-width: 72px;
+}
+
+tr.is-unavailable {
+  background: var(--color-error-surface);
+}
+
+.cart__summary {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-5);
+  background: var(--color-surface);
+}
+
+.cart__summary h2 {
+  font-size: var(--font-size-md);
+  margin-bottom: var(--space-4);
+}
+
+.cart__summary .summary-list {
+  margin-bottom: var(--space-4);
+}
+
+.cart__summary .btn {
+  margin-top: var(--space-2);
+}
+
+@media (min-width: $bp-md) {
+  .cart__summary {
+    position: sticky;
+    top: calc(var(--header-height) + var(--space-4));
+  }
+}

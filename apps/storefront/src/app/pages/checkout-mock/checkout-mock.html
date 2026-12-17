@@ -1,0 +1,148 @@
+<div class="page container">
+  <div class="notice notice--warning">
+    <p>
+      <strong>Simulated checkout.</strong> This page stands in for the hosted payment page while the store runs in mock
+      mode. No card details are collected and no money moves.
+    </p>
+  </div>
+
+  @if (!sessionId()) {
+    <h1>No checkout session</h1>
+    <p>This page needs a session reference. Start again from <a routerLink="/cart">your cart</a>.</p>
+  } @else if (session.isLoading()) {
+    <p class="state" role="status">Loading checkout…</p>
+  } @else if (session.error()) {
+    <h1>Checkout session not found</h1>
+    <p>It may have expired. Start again from <a routerLink="/cart">your cart</a>.</p>
+  } @else if (session.value(); as session) {
+    <h1>Complete your order</h1>
+    <p class="muted">Order {{ session.orderNumber }}</p>
+
+    <div class="mock-checkout">
+      <form class="mock-checkout__form" [formGroup]="form" (ngSubmit)="pay()" novalidate>
+        <h2>Contact</h2>
+        <div class="field">
+          <label for="email">Email</label>
+          <input
+            id="email"
+            class="input"
+            type="email"
+            autocomplete="email"
+            formControlName="email"
+            [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+          />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <p class="field-error">Enter a valid email address.</p>
+          }
+        </div>
+
+        <h2>Shipping address</h2>
+        <div class="field">
+          <label for="name">Full name</label>
+          <input id="name" class="input" autocomplete="name" formControlName="name" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <p class="field-error">Enter the recipient's name.</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="line1">Address</label>
+          <input id="line1" class="input" autocomplete="address-line1" formControlName="line1" />
+          @if (form.controls.line1.touched && form.controls.line1.invalid) {
+            <p class="field-error">Enter a street address.</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="line2">Apartment, suite, etc. <span class="hint">(optional)</span></label>
+          <input id="line2" class="input" autocomplete="address-line2" formControlName="line2" />
+        </div>
+
+        <div class="form-grid form-grid--3">
+          <div class="field">
+            <label for="city">City</label>
+            <input id="city" class="input" autocomplete="address-level2" formControlName="city" />
+            @if (form.controls.city.touched && form.controls.city.invalid) {
+              <p class="field-error">Enter a city.</p>
+            }
+          </div>
+
+          <div class="field">
+            <label for="state">State</label>
+            <input id="state" class="input" autocomplete="address-level1" formControlName="state" />
+            @if (form.controls.state.touched && form.controls.state.invalid) {
+              <p class="field-error">Enter a state.</p>
+            }
+          </div>
+
+          <div class="field">
+            <label for="postalCode">ZIP / postcode</label>
+            <input id="postalCode" class="input" autocomplete="postal-code" formControlName="postalCode" />
+            @if (form.controls.postalCode.touched && form.controls.postalCode.invalid) {
+              <p class="field-error">Enter a postcode.</p>
+            }
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="country">Country</label>
+          <select id="country" class="select" formControlName="country">
+            @for (code of session.allowedCountries; track code) {
+              <option [value]="code">{{ code }}</option>
+            }
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn--large btn--block" [disabled]="submitting()">
+          {{ submitting() ? 'Processing…' : 'Pay ' + money(session.totalCents) }}
+        </button>
+
+        <div aria-live="polite">
+          @if (error(); as message) {
+            <div class="notice notice--error"><p>{{ message }}</p></div>
+          }
+        </div>
+
+        <h2>Simulate a different outcome</h2>
+        <p class="small muted">
+          Use these to rehearse how the store handles a failed or abandoned payment.
+        </p>
+        <p class="row">
+          <button type="button" class="btn btn--secondary btn--small" [disabled]="submitting()" (click)="abandon('fail')">
+            Fail the payment
+          </button>
+          <button
+            type="button"
+            class="btn btn--secondary btn--small"
+            [disabled]="submitting()"
+            (click)="abandon('expire')"
+          >
+            Let it expire
+          </button>
+        </p>
+      </form>
+
+      <aside class="mock-checkout__summary" aria-label="Order summary">
+        <h2>Order summary</h2>
+        <ul class="mock-items">
+          @for (item of session.items; track item.name + item.color + item.size) {
+            <li>
+              <span>{{ item.quantity }} × {{ item.name }}</span>
+              <span class="small muted">{{ item.color }} · {{ item.size }}</span>
+              <span class="num">{{ money(item.unitPriceCents * item.quantity) }}</span>
+            </li>
+          }
+        </ul>
+
+        <dl class="summary-list">
+          <dt>Subtotal</dt>
+          <dd>{{ money(session.subtotalCents) }}</dd>
+          <dt>Shipping</dt>
+          <dd>{{ session.shippingCents === 0 ? 'Free' : money(session.shippingCents) }}</dd>
+          <dt class="total">Total</dt>
+          <dd class="total">{{ money(session.totalCents) }}</dd>
+        </dl>
+      </aside>
+    </div>
+  }
+</div>

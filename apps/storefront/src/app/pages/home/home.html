@@ -1,0 +1,82 @@
+<section class="hero">
+  <div class="container hero__inner">
+    <h1>{{ settings()?.tagline || 'Shirts made to order, printed when you buy them.' }}</h1>
+    <p class="hero__lead muted">
+      Every shirt is printed after you order it, so nothing sits in a warehouse and nothing goes to landfill.
+    </p>
+    <p class="row">
+      <a class="btn btn--large" routerLink="/shop">Shop all shirts</a>
+      <a class="btn btn--secondary btn--large" routerLink="/collections">Browse collections</a>
+    </p>
+  </div>
+</section>
+
+@if (freeShipping() || deliveryEstimate()) {
+  <ul class="promises container">
+    @if (freeShipping(); as promise) {
+      <li>{{ promise }}</li>
+    }
+    @if (deliveryEstimate(); as promise) {
+      <li>{{ promise }}</li>
+    }
+    <li>Easy returns on unworn items</li>
+  </ul>
+}
+
+<section class="section">
+  <div class="container">
+    <div class="section-title">
+      <h2>Featured shirts</h2>
+      <a routerLink="/shop">View all</a>
+    </div>
+
+    @if (featured.isLoading()) {
+      <p class="state">Loading shirts…</p>
+    } @else if (featured.error()) {
+      <div class="notice notice--error">
+        <p>We could not load the catalogue just now. Please refresh the page.</p>
+      </div>
+    } @else if (featured.value(); as products) {
+      @if (products.length === 0) {
+        <p class="state">No products have been published yet. Check back soon.</p>
+      } @else {
+        <ul class="product-grid product-grid--4">
+          @for (product of products; track product.id; let first = $first) {
+            <li><app-product-card [product]="product" [priority]="first" /></li>
+          }
+        </ul>
+      }
+    }
+  </div>
+</section>
+
+@if (collections.value(); as collections) {
+  @if (collections.length > 0) {
+    <section class="section section--surface">
+      <div class="container">
+        <div class="section-title">
+          <h2>Collections</h2>
+          <a routerLink="/collections">See all collections</a>
+        </div>
+
+        <ul class="collection-strip">
+          @for (collection of collections; track collection.id) {
+            <li>
+              <a class="collection-strip__item" [routerLink]="['/collections', collection.slug]">
+                <div class="media-frame">
+                  @if (collection.featuredImageUrl || collection.artworkUrl; as image) {
+                    <img [src]="image" [alt]="collection.name" loading="lazy" decoding="async" />
+                  }
+                </div>
+                <h3>{{ collection.name }}</h3>
+                <p class="small muted">
+                  {{ collection.productCount }} {{ collection.productCount === 1 ? 'design' : 'designs' }}
+                </p>
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+  }
+}

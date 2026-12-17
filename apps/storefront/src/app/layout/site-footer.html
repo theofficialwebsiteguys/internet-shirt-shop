@@ -1,0 +1,72 @@
+<footer class="site-footer">
+  <div class="container site-footer__grid">
+    <div class="site-footer__about">
+      <p class="site-footer__name">{{ storeName() }}</p>
+      @if (settings()?.tagline; as tagline) {
+        <p class="muted small">{{ tagline }}</p>
+      }
+      @if (socialLinks().length > 0) {
+        <ul class="social">
+          @for (link of socialLinks(); track link.url) {
+            <li><a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }}</a></li>
+          }
+        </ul>
+      }
+    </div>
+
+    <nav class="site-footer__nav" aria-label="Shop">
+      <h2>Shop</h2>
+      <ul>
+        <li><a routerLink="/shop">All products</a></li>
+        <li><a routerLink="/collections">Collections</a></li>
+        <li><a routerLink="/size-guide">Size guide</a></li>
+      </ul>
+    </nav>
+
+    <nav class="site-footer__nav" aria-label="Help">
+      <h2>Help</h2>
+      <ul>
+        <li><a routerLink="/track">Track your order</a></li>
+        <li><a routerLink="/contact">Contact us</a></li>
+        <li><a routerLink="/faq">FAQ</a></li>
+        <li><a routerLink="/shipping-returns">Shipping and returns</a></li>
+      </ul>
+    </nav>
+
+    <nav class="site-footer__nav" aria-label="Legal">
+      <h2>Legal</h2>
+      <ul>
+        <li><a routerLink="/privacy">Privacy policy</a></li>
+        <li><a routerLink="/terms">Terms of service</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <div class="container site-footer__meta">
+    @if (paymentMethods().length > 0) {
+      <p class="small muted">
+        <span class="visually-hidden">Accepted payment methods:</span>
+        @for (method of paymentMethods(); track method) {
+          <span class="badge">{{ method }}</span>
+        }
+      </p>
+    }
+
+    <address class="small muted">
+      @if (settings()?.businessName; as business) {
+        <span>{{ business }}</span>
+      }
+      @if (settings()?.businessAddress; as addr) {
+        <span>{{ addr }}</span>
+      }
+      @if (settings()?.contactEmail; as email) {
+        <a [href]="'mailto:' + email">{{ email }}</a>
+      }
+      @if (settings()?.supportHours; as hours) {
+        <span>{{ hours }}</span>
+      }
+    </address>
+
+    <p class="small muted">© {{ year }} {{ settings()?.businessName || storeName() }}. All rights reserved.</p>
+  </div>
+</footer>

@@ -1,0 +1,37 @@
+.guide {
+  padding-bottom: var(--space-6);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.guide h2 {
+  margin-bottom: var(--space-1);
+}
+
+.guide h3 {
+  font-size: var(--font-size-base);
+  margin-top: var(--space-4);
+}
+
+.guide__specs {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-4);
+  margin: 0 0 var(--space-4);
+  font-size: var(--font-size-sm);
+  max-width: 480px;
+}
+
+.guide__specs dt {
+  font-weight: 700;
+}
+
+.guide__specs dd {
+  margin: 0;
+}
+
+.bullets {
+  padding-left: var(--space-5);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}

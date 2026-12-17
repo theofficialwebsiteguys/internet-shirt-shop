@@ -1,0 +1,53 @@
+@if (demoNotice(); as notice) {
+  <p class="demo-bar">{{ notice }}</p>
+}
+
+@if (utilityItems().length > 0) {
+  <div class="utility-bar">
+    <div class="container utility-bar__inner">
+      @for (item of utilityItems(); track item) {
+        <span>{{ item }}</span>
+      }
+    </div>
+  </div>
+}
+
+<header class="site-header">
+  <div class="container site-header__inner">
+    <a class="brand" routerLink="/">
+      @if (settings()?.logoUrl; as logo) {
+        <img class="brand__logo" [src]="logo" [alt]="storeName()" height="36" />
+      } @else {
+        <span class="brand__name">{{ storeName() }}</span>
+      }
+    </a>
+
+    <button
+      type="button"
+      class="menu-toggle btn btn--ghost"
+      [attr.aria-expanded]="menuOpen()"
+      aria-controls="primary-nav"
+      (click)="toggleMenu()"
+    >
+      <span aria-hidden="true">{{ menuOpen() ? '✕' : '☰' }}</span>
+      <span class="visually-hidden">{{ menuOpen() ? 'Close menu' : 'Open menu' }}</span>
+    </button>
+
+    <nav id="primary-nav" class="nav" [class.nav--open]="menuOpen()" aria-label="Primary">
+      <ul class="nav__list">
+        <li><a routerLink="/shop" routerLinkActive="is-active">Shop</a></li>
+        <li><a routerLink="/collections" routerLinkActive="is-active">Collections</a></li>
+        <li><a routerLink="/size-guide" routerLinkActive="is-active">Size guide</a></li>
+        <li><a routerLink="/track" routerLinkActive="is-active">Track order</a></li>
+        <li><a routerLink="/contact" routerLinkActive="is-active">Contact</a></li>
+      </ul>
+    </nav>
+
+    <a class="cart-link" routerLink="/cart" [attr.aria-label]="cartLabel()">
+      <span aria-hidden="true">Cart</span>
+      @if (cart.count() > 0) {
+        <span class="cart-link__count" aria-hidden="true">{{ cart.count() }}</span>
+      }
+    </a>
+  </div>
+</header>

@@ -1,0 +1,22 @@
+<div class="page container container--narrow">
+  <h1>Checkout cancelled</h1>
+
+  <p>
+    You have not been charged. Your cart is still here, so you can pick up where you left off whenever you are ready.
+  </p>
+
+  @if (orderNumber(); as order) {
+    <p class="small muted">Reference {{ order }}, in case you need to mention it to us.</p>
+  }
+
+  <p class="row">
+    @if (!cart.isEmpty()) {
+      <a class="btn" routerLink="/cart">Back to your cart</a>
+    }
+    <a class="btn btn--secondary" routerLink="/shop">Keep shopping</a>
+  </p>
+
+  <p class="small muted">
+    If something went wrong at the payment step, <a routerLink="/contact">let us know</a> and we will help.
+  </p>
+</div>

@@ -1,0 +1,61 @@
+<div class="page container container--narrow">
+  <div class="page-header">
+    <h1>Track your order</h1>
+    <p>
+      Enter the email address you ordered with and your order number, and we will send a tracking link to that address.
+    </p>
+  </div>
+
+  @if (sent()) {
+    <div class="notice notice--success" role="status">
+      <p>
+        If those details match an order, we have emailed a tracking link to that address. It can take a minute or two
+        to arrive.
+      </p>
+    </div>
+    <p class="small muted">
+      Nothing arrived? Check your spam folder, then <a routerLink="/contact">get in touch</a> and we will help.
+    </p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="field">
+        <label for="email">Email address</label>
+        <input
+          id="email"
+          class="input"
+          type="email"
+          autocomplete="email"
+          formControlName="email"
+          [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+        />
+        @if (form.controls.email.touched && form.controls.email.invalid) {
+          <p class="field-error">Enter the email address you used when ordering.</p>
+        }
+      </div>
+
+      <div class="field">
+        <label for="orderNumber">Order number</label>
+        <input
+          id="orderNumber"
+          class="input"
+          formControlName="orderNumber"
+          [attr.aria-invalid]="form.controls.orderNumber.touched && form.controls.orderNumber.invalid"
+        />
+        <p class="hint">It is in your confirmation email, and looks something like ISS-1042.</p>
+        @if (form.controls.orderNumber.touched && form.controls.orderNumber.invalid) {
+          <p class="field-error">Enter your order number, using only letters, numbers and dashes.</p>
+        }
+      </div>
+
+      <button type="submit" class="btn btn--large" [disabled]="submitting()">
+        {{ submitting() ? 'Sending…' : 'Email me a tracking link' }}
+      </button>
+
+      <div aria-live="polite">
+        @if (error(); as message) {
+          <div class="notice notice--error"><p>{{ message }}</p></div>
+        }
+      </div>
+    </form>
+  }
+</div>

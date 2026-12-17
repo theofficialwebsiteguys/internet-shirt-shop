@@ -1,0 +1,98 @@
+<div class="page container container--narrow">
+  @if (!sessionId()) {
+    <h1>Order details unavailable</h1>
+    <p>This page needs a checkout reference. If you have just ordered, check your email for confirmation.</p>
+    <p><a class="btn" routerLink="/">Back to the shop</a></p>
+  } @else if (order.isLoading()) {
+    <p class="state" role="status">Confirming your order…</p>
+  } @else if (order.error()) {
+    <h1>We could not load your order</h1>
+    <p>
+      Your payment may still have gone through. Check your email for a confirmation, or
+      <a routerLink="/contact">contact us</a> and we will look it up.
+    </p>
+  } @else if (order.value(); as order) {
+    @if (isPending()) {
+      <div class="notice notice--warning">
+        <p>
+          Your payment is still being confirmed. This page will show the final total once it clears, and we will email
+          you either way.
+        </p>
+      </div>
+    }
+
+    <h1>{{ isPaid() ? 'Thank you for your order' : 'Order received' }}</h1>
+    <p class="order-number">
+      Order <strong>{{ order.orderNumber }}</strong>
+    </p>
+
+    @if (order.maskedEmail; as email) {
+      <p>We have emailed your confirmation to {{ email }}.</p>
+    }
+
+    <p class="muted">
+      Your shirts are printed to order, so give us a little time before they ship. We will email tracking details as
+      soon as they are on their way.
+    </p>
+
+    <h2>What you ordered</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Item</th>
+            <th scope="col" class="num">Qty</th>
+            <th scope="col" class="num">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (item of order.items; track item.productSlug || item.productName) {
+            <tr>
+              <td>
+                {{ item.productName }}
+                <span class="small muted">{{ item.color }} · {{ item.size }}</span>
+              </td>
+              <td class="num">{{ item.quantity }}</td>
+              <td class="num">{{ money(item.lineTotalCents) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <dl class="summary-list order-totals">
+      <dt>Subtotal</dt>
+      <dd>{{ money(order.subtotalCents) }}</dd>
+
+      @if (order.discountCents > 0) {
+        <dt>Discount</dt>
+        <dd>−{{ money(order.discountCents) }}</dd>
+      }
+
+      <dt>Shipping</dt>
+      <dd>{{ order.shippingCents === 0 ? 'Free' : money(order.shippingCents) }}</dd>
+
+      @if (order.taxCents > 0) {
+        <dt>Tax</dt>
+        <dd>{{ money(order.taxCents) }}</dd>
+      }
+
+      <dt class="total">Total</dt>
+      <dd class="total">{{ money(order.totalCents) }}</dd>
+    </dl>
+
+    <p class="row">
+      @if (order.trackingUrl; as tracking) {
+        <a class="btn" [href]="tracking">Track this order</a>
+      }
+      <a class="btn btn--secondary" routerLink="/shop">Keep shopping</a>
+    </p>
+
+    @if (settings()?.contactEmail; as email) {
+      <p class="small muted">
+        Questions about this order? Email <a [href]="'mailto:' + email">{{ email }}</a> and quote
+        {{ order.orderNumber }}.
+      </p>
+    }
+  }
+</div>

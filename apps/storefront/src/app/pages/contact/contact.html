@@ -1,0 +1,124 @@
+<div class="page container container--narrow">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a routerLink="/">Home</a></li>
+      <li aria-current="page">Contact</li>
+    </ol>
+  </nav>
+
+  <div class="page-header">
+    <h1>Contact us</h1>
+    @if (intro.value()?.body; as body) {
+      <p>{{ body }}</p>
+    } @else {
+      <p>Send us a message and we will get back to you as soon as we can.</p>
+    }
+  </div>
+
+  <dl class="contact-details">
+    @if (settings()?.contactEmail; as email) {
+      <dt>Email</dt>
+      <dd><a [href]="'mailto:' + email">{{ email }}</a></dd>
+    }
+    @if (settings()?.supportHours; as hours) {
+      <dt>Hours</dt>
+      <dd>{{ hours }}</dd>
+    }
+    @if (settings()?.supportResponseTime; as response) {
+      <dt>Typical reply</dt>
+      <dd>{{ response }}</dd>
+    }
+  </dl>
+
+  @if (sent()) {
+    <div class="notice notice--success" role="status">
+      <p>
+        Thanks, your message is on its way. We will reply by email.
+        @if (settings()?.supportResponseTime; as response) {
+          <span>Typical reply time: {{ response }}.</span>
+        }
+      </p>
+    </div>
+    <p><a class="btn btn--secondary" routerLink="/shop">Back to the shop</a></p>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="form-grid form-grid--2">
+        <div class="field">
+          <label for="name">Your name</label>
+          <input
+            id="name"
+            class="input"
+            autocomplete="name"
+            formControlName="name"
+            [attr.aria-invalid]="form.controls.name.touched && form.controls.name.invalid"
+          />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <p class="field-error">Please tell us your name.</p>
+          }
+        </div>
+
+        <div class="field">
+          <label for="email">Email</label>
+          <input
+            id="email"
+            class="input"
+            type="email"
+            autocomplete="email"
+            formControlName="email"
+            [attr.aria-invalid]="form.controls.email.touched && form.controls.email.invalid"
+          />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <p class="field-error">Enter a valid email address so we can reply.</p>
+          }
+        </div>
+      </div>
+
+      <div class="form-grid form-grid--2">
+        <div class="field">
+          <label for="topic">What is this about?</label>
+          <select id="topic" class="select" formControlName="topic">
+            @for (topic of topics; track topic) {
+              <option [value]="topic">{{ topic }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label for="orderNumber">Order number <span class="hint">(if you have one)</span></label>
+          <input id="orderNumber" class="input" formControlName="orderNumber" />
+          @if (form.controls.orderNumber.touched && form.controls.orderNumber.invalid) {
+            <p class="field-error">Order numbers contain only letters, numbers and dashes.</p>
+          }
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="message">Message</label>
+        <textarea
+          id="message"
+          class="textarea"
+          formControlName="message"
+          [attr.aria-invalid]="form.controls.message.touched && form.controls.message.invalid"
+        ></textarea>
+        @if (form.controls.message.touched && form.controls.message.invalid) {
+          <p class="field-error">Please write at least a sentence so we know how to help.</p>
+        }
+      </div>
+
+      <div class="honeypot" aria-hidden="true">
+        <label for="website">Leave this field empty</label>
+        <input id="website" formControlName="website" tabindex="-1" autocomplete="off" />
+      </div>
+
+      <button type="submit" class="btn btn--large" [disabled]="submitting()">
+        {{ submitting() ? 'Sending…' : 'Send message' }}
+      </button>
+
+      <div aria-live="polite">
+        @if (error(); as message) {
+          <div class="notice notice--error"><p>{{ message }}</p></div>
+        }
+      </div>
+    </form>
+  }
+</div>

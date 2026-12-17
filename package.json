@@ -1,0 +1,42 @@
+{
+  "name": "internet-shirt-shop",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Internet Shirt Shop: independently hosted made-to-order apparel storefront (Angular + Express + PostgreSQL + Stripe + Printify).",
+  "workspaces": [
+    "packages/*",
+    "apps/api",
+    "apps/storefront"
+  ],
+  "engines": {
+    "node": ">=24.15.0 <25",
+    "npm": ">=10"
+  },
+  "packageManager": "npm@11.19.1",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "dev:api": "npm run dev -w @iss/api",
+    "dev:web": "npm run start -w storefront",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:migrate": "npm run db:migrate -w @iss/api",
+    "db:migrate:status": "npm run db:migrate:status -w @iss/api",
+    "db:rollback": "npm run db:rollback -w @iss/api",
+    "db:seed": "npm run db:seed -w @iss/api",
+    "admin:create": "npm run admin:create -w @iss/api --",
+    "mockups:generate": "node scripts/generate-mock-mockups.mjs",
+    "build": "npm run build -w @iss/api && npm run build -w storefront",
+    "build:api": "npm run build -w @iss/api",
+    "build:web": "npm run build -w storefront",
+    "typecheck": "npm run typecheck -w @iss/api",
+    "test": "npm run test -w @iss/api && npm run test -w storefront -- --watch=false",
+    "test:api": "npm run test -w @iss/api",
+    "test:web": "npm run test -w storefront -- --watch=false",
+    "test:e2e": "playwright test --config e2e/playwright.config.ts",
+    "start": "npm run start -w @iss/api",
+    "heroku-postbuild": "npm run build -w @iss/api"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
+  }
+}

@@ -1,0 +1,77 @@
+@use 'tokens' as *;
+
+.hero {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.hero__inner {
+  padding: var(--space-7) var(--space-4);
+  max-width: var(--container-narrow);
+  text-align: center;
+}
+
+.hero__lead {
+  max-width: 54ch;
+  margin-inline: auto;
+}
+
+.hero .row {
+  justify-content: center;
+  margin-bottom: 0;
+}
+
+.promises {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: var(--space-4);
+  font-size: var(--font-size-sm);
+  color: var(--color-muted);
+  text-align: center;
+}
+
+.collection-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-5);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: $bp-sm) {
+  .collection-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.collection-strip__item {
+  text-decoration: none;
+  color: inherit;
+  display: block;
+}
+
+.collection-strip__item h3 {
+  margin: var(--space-3) 0 var(--space-1);
+  font-size: var(--font-size-base);
+}
+
+.collection-strip__item:hover h3 {
+  text-decoration: underline;
+}
+
+.collection-strip__item p {
+  margin: 0;
+}
+
+.collection-strip .media-frame {
+  aspect-ratio: 4 / 3;
+}
+
+.collection-strip .media-frame img {
+  object-fit: cover;
+}

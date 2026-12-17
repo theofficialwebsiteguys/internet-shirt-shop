@@ -1,0 +1,103 @@
+<div class="page container">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a routerLink="/">Home</a></li>
+      <li aria-current="page">Size guide</li>
+    </ol>
+  </nav>
+
+  <div class="page-header">
+    <h1>Size guide</h1>
+    @if (intro.value()?.body; as body) {
+      <p>{{ body }}</p>
+    } @else {
+      <p>
+        Measurements are taken flat across the garment, in inches. If you are between sizes, we usually suggest sizing
+        up for a looser fit.
+      </p>
+    }
+  </div>
+
+  @if (guides.isLoading()) {
+    <p class="state" role="status">Loading measurements…</p>
+  } @else if (guides.error()) {
+    <div class="notice notice--error">
+      <p>We could not load the size charts just now. Please refresh the page.</p>
+    </div>
+  } @else if (guides.value(); as guides) {
+    @if (guides.length === 0) {
+      <p class="state">Size charts have not been published yet.</p>
+    } @else {
+      @for (guide of guides; track guide.key) {
+        <section class="guide">
+          <h2>{{ guide.manufacturer }} {{ guide.garmentModel }}</h2>
+          <p class="small muted">{{ guide.garmentType }}</p>
+
+          @if (!guide.verified) {
+            <p class="small owner-note">
+              These measurements have not been checked against the print provider's specification yet.
+            </p>
+          }
+
+          @if (guide.summary; as summary) {
+            <p>{{ summary }}</p>
+          }
+
+          <dl class="guide__specs">
+            @if (guide.material) {
+              <dt>Material</dt>
+              <dd>{{ guide.material }}</dd>
+            }
+            @if (guide.fit) {
+              <dt>Fit</dt>
+              <dd>{{ guide.fit }}</dd>
+            }
+            @if (guide.fabricWeight) {
+              <dt>Fabric weight</dt>
+              <dd>{{ guide.fabricWeight }}</dd>
+            }
+          </dl>
+
+          @if (guide.sizeChart.length > 0) {
+            <div class="table-wrap">
+              <table class="table">
+                <caption class="visually-hidden">
+                  Measurements for {{ guide.manufacturer }} {{ guide.garmentModel }} in inches
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Size</th>
+                    <th scope="col" class="num">Chest width (in)</th>
+                    <th scope="col" class="num">Body length (in)</th>
+                    <th scope="col" class="num">Sleeve length (in)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (row of guide.sizeChart; track row.size) {
+                    <tr>
+                      <th scope="row">{{ row.size }}</th>
+                      <td class="num">{{ row.widthIn || '—' }}</td>
+                      <td class="num">{{ row.lengthIn || '—' }}</td>
+                      <td class="num">{{ row.sleeveIn || '—' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+
+          @if (guide.careInstructions.length > 0) {
+            <h3>Care</h3>
+            <ul class="bullets">
+              @for (instruction of guide.careInstructions; track instruction) {
+                <li>{{ instruction }}</li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    }
+  }
+
+  <p><a class="btn btn--secondary" routerLink="/shop">Back to the shop</a></p>
+</div>

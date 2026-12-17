@@ -1,0 +1,54 @@
+@if (collection.isLoading()) {
+  <p class="state" role="status">Loading collection…</p>
+} @else if (notFound()) {
+  <div class="page container container--narrow">
+    <h1>We could not find that collection</h1>
+    <p>It may have been retired or the link may be out of date.</p>
+    <p><a class="btn" routerLink="/collections">See all collections</a></p>
+  </div>
+} @else if (collection.error()) {
+  <div class="page container container--narrow">
+    <div class="notice notice--error">
+      <p>We could not load this collection just now. Please refresh the page.</p>
+    </div>
+  </div>
+} @else if (collection.value(); as item) {
+  <div class="page container">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a routerLink="/">Home</a></li>
+        <li><a routerLink="/collections">Collections</a></li>
+        <li aria-current="page">{{ item.name }}</li>
+      </ol>
+    </nav>
+
+    <div class="collection-header">
+      @if (item.artworkUrl || item.featuredImageUrl; as image) {
+        <img class="collection-header__art" [src]="image" [alt]="item.name" width="420" height="320" decoding="async" />
+      }
+      <div class="page-header">
+        <h1>{{ item.name }}</h1>
+        @if (item.description; as description) {
+          <p>{{ description }}</p>
+        }
+        @if (item.marketingLinks.length > 0) {
+          <ul class="marketing-links">
+            @for (link of item.marketingLinks; track link.url) {
+              <li><a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }}</a></li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+
+    @if (item.products.length === 0) {
+      <p class="state">There are no published shirts in this collection yet.</p>
+    } @else {
+      <ul class="product-grid product-grid--4">
+        @for (product of item.products; track product.id; let first = $first) {
+          <li><app-product-card [product]="product" [priority]="first" /></li>
+        }
+      </ul>
+    }
+  </div>
+}

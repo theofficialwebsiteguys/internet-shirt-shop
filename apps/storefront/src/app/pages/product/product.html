@@ -1,0 +1,206 @@
+@if (product.isLoading()) {
+  <p class="state" role="status">Loading product…</p>
+} @else if (notFound()) {
+  <div class="page container container--narrow">
+    <h1>We could not find that shirt</h1>
+    <p>It may have been retired or the link may be out of date.</p>
+    <p><a class="btn" routerLink="/shop">Browse the shop</a></p>
+  </div>
+} @else if (product.error()) {
+  <div class="page container container--narrow">
+    <div class="notice notice--error">
+      <p>We could not load this product just now. Please refresh the page.</p>
+    </div>
+  </div>
+} @else if (product.value(); as item) {
+  <div class="page container">
+    <nav class="breadcrumbs" aria-label="Breadcrumb">
+      <ol>
+        <li><a routerLink="/">Home</a></li>
+        <li><a routerLink="/shop">Shop</a></li>
+        @if (item.collection; as collection) {
+          <li><a [routerLink]="['/collections', collection.slug]">{{ collection.name }}</a></li>
+        }
+        <li aria-current="page">{{ item.shortName || item.name }}</li>
+      </ol>
+    </nav>
+
+    <div class="product">
+      <!-- Gallery -->
+      <div class="product__gallery">
+        <div class="media-frame">
+          @if (activeImage(); as image) {
+            <img [src]="image.src" [alt]="image.alt" width="900" height="900" fetchpriority="high" decoding="async" />
+          } @else {
+            <div class="product__placeholder" aria-hidden="true">No image yet</div>
+          }
+          @if (item.isMock) {
+            <p class="sample-label">Sample image</p>
+          }
+        </div>
+
+        @if (images().length > 1) {
+          <ul class="thumbs">
+            @for (image of images(); track image.id; let i = $index) {
+              <li>
+                <button
+                  type="button"
+                  class="thumbs__button"
+                  [class.is-active]="i === activeImageIndex()"
+                  [attr.aria-current]="i === activeImageIndex()"
+                  (click)="showImage(i)"
+                >
+                  <img [src]="image.src" [alt]="'View ' + (i + 1) + ': ' + image.alt" loading="lazy" decoding="async" />
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <!-- Buy box -->
+      <div class="product__detail">
+        <h1>{{ item.name }}</h1>
+
+        @if (item.manufacturer || item.garmentModel) {
+          <p class="small muted">{{ item.manufacturer }} {{ item.garmentModel }}</p>
+        }
+
+        <p class="product__price">{{ price() }}</p>
+
+        @if (item.shortDescription; as summary) {
+          <p>{{ summary }}</p>
+        }
+
+        @if (item.isMock) {
+          <div class="notice notice--warning">
+            <p class="small">
+              This is a sample product with placeholder imagery and pricing, used while the catalogue is being set up.
+            </p>
+          </div>
+        }
+
+        <!-- Colour -->
+        @if (colors().length > 0) {
+          <fieldset class="option">
+            <legend class="label">
+              Colour: <span class="option__value">{{ selectedColor() }}</span>
+            </legend>
+            <div class="option__choices">
+              @for (color of colors(); track color.name) {
+                <button
+                  type="button"
+                  class="swatch-button"
+                  [class.is-active]="selectedColor() === color.name"
+                  [class.is-unavailable]="!color.available"
+                  [attr.aria-pressed]="selectedColor() === color.name"
+                  [title]="color.available ? color.name : color.name + ' (sold out)'"
+                  (click)="selectColor(color.name)"
+                >
+                  <span class="swatch" [style.background-color]="color.hex || '#ccc'" aria-hidden="true"></span>
+                  <span class="visually-hidden">{{ color.name }}{{ color.available ? '' : ' (sold out)' }}</span>
+                </button>
+              }
+            </div>
+          </fieldset>
+        }
+
+        <!-- Size -->
+        @if (sizes().length > 0) {
+          <fieldset class="option">
+            <legend class="label">
+              Size: <span class="option__value">{{ selectedSize() }}</span>
+            </legend>
+            <div class="option__choices">
+              @for (option of sizes(); track option.size) {
+                <button
+                  type="button"
+                  class="size-button"
+                  [class.is-active]="selectedSize() === option.size"
+                  [disabled]="!option.available"
+                  [attr.aria-pressed]="selectedSize() === option.size"
+                  (click)="selectSize(option.size)"
+                >
+                  {{ option.size }}
+                </button>
+              }
+            </div>
+            <p class="small"><a routerLink="/size-guide">View the size guide</a></p>
+          </fieldset>
+        }
+
+        <!-- Quantity and add to cart -->
+        <div class="field quantity">
+          <label for="quantity">Quantity</label>
+          <input
+            id="quantity"
+            class="input"
+            type="number"
+            inputmode="numeric"
+            min="1"
+            [max]="maxQuantity"
+            [value]="quantity()"
+            (input)="setQuantity($any($event.target).value)"
+          />
+        </div>
+
+        @if (selectedVariant(); as variant) {
+          <button type="button" class="btn btn--large btn--block" [disabled]="!variant.available" (click)="addToCart()">
+            {{ variant.available ? 'Add to cart' : 'Sold out' }}
+          </button>
+        } @else {
+          <button type="button" class="btn btn--large btn--block" disabled>Choose a colour and size</button>
+        }
+
+        <div aria-live="polite">
+          @if (addError(); as error) {
+            <div class="notice notice--error"><p>{{ error }}</p></div>
+          } @else if (added()) {
+            <div class="notice notice--success">
+              <p>Added to your cart. <a routerLink="/cart">View cart</a></p>
+            </div>
+          }
+        </div>
+
+        <!-- Specification -->
+        <dl class="specs">
+          @if (item.material) {
+            <dt>Material</dt>
+            <dd>{{ item.material }}</dd>
+          }
+          @if (item.fit) {
+            <dt>Fit</dt>
+            <dd>{{ item.fit }}</dd>
+          }
+          @if (item.fabricWeight) {
+            <dt>Fabric weight</dt>
+            <dd>{{ item.fabricWeight }}</dd>
+          }
+        </dl>
+
+        @if (item.features.length > 0) {
+          <h2>Features</h2>
+          <ul class="bullets">
+            @for (feature of item.features; track feature) {
+              <li>{{ feature }}</li>
+            }
+          </ul>
+        }
+
+        @if (item.description; as description) {
+          <h2>Details</h2>
+          <p class="product__description">{{ description }}</p>
+        }
+
+        @if (item.careInstructions.length > 0) {
+          <h2>Care</h2>
+          <ul class="bullets">
+            @for (instruction of item.careInstructions; track instruction) {
+              <li>{{ instruction }}</li>
+            }
+          </ul>
+        }
+      </div>
+    </div>
+  </div>
+}

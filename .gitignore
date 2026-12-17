@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+out-tsc/
+.angular/
+coverage/
+*.tsbuildinfo
+
+# Environment and secrets (never commit real credentials)
+.env
+.env.*
+!.env.example
+
+# Test artifacts
+e2e/test-results/
+e2e/playwright-report/
+playwright-report/
+test-results/
+
+# Logs
+npm-debug.log*
+*.log
+
+# Editors / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Local database volumes
+.docker-data/

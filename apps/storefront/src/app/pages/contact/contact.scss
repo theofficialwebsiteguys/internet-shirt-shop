@@ -1,0 +1,18 @@
+.contact-details {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-6);
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  font-size: var(--font-size-sm);
+}
+
+.contact-details dt {
+  font-weight: 700;
+}
+
+.contact-details dd {
+  margin: 0;
+}

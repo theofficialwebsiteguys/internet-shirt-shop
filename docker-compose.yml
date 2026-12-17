@@ -1,0 +1,39 @@
+# Local development infrastructure for Internet Shirt Shop.
+#
+#   docker compose up -d postgres            # PostgreSQL only (required)
+#   docker compose --profile mail up -d      # + Mailpit, a local SMTP catcher (no real email leaves your machine)
+#
+# The API and storefront run natively with `npm run dev` (faster on Windows/macOS than bind-mounted node_modules).
+# Host port 5433 is used so an existing local PostgreSQL on 5432 does not conflict.
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: iss-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: iss
+      POSTGRES_PASSWORD: iss_local_dev_only
+      POSTGRES_DB: iss_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - iss-postgres-data:/var/lib/postgresql/data
+      - ./docker/postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U iss -d iss_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: iss-mailpit
+    profiles: ["mail"]
+    restart: unless-stopped
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # Web UI: http://localhost:8025
+
+volumes:
+  iss-postgres-data:

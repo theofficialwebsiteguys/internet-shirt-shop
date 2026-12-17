@@ -1,0 +1,44 @@
+<article class="card">
+  <a class="card__link" [routerLink]="['/products', product().slug]">
+    <div class="media-frame">
+      @if (product().imageUrl; as image) {
+        <img
+          [src]="image"
+          [alt]="product().imageAlt"
+          [loading]="priority() ? 'eager' : 'lazy'"
+          [attr.fetchpriority]="priority() ? 'high' : null"
+          decoding="async"
+          width="600"
+          height="600"
+        />
+      } @else {
+        <div class="card__placeholder" aria-hidden="true">No image yet</div>
+      }
+      @if (product().isMock) {
+        <p class="sample-label">Sample</p>
+      }
+    </div>
+
+    <h3 class="card__name">{{ product().shortName || product().name }}</h3>
+  </a>
+
+  @if (product().garmentType; as type) {
+    <p class="card__meta small muted">{{ type }}</p>
+  }
+
+  <p class="card__price">{{ price() }}</p>
+
+  @if (swatches().length > 0) {
+    <p class="card__colors">
+      <span class="visually-hidden">
+        Available in {{ product().colors.length }} {{ product().colors.length === 1 ? 'color' : 'colors' }}
+      </span>
+      @for (color of swatches(); track color.name) {
+        <span class="swatch" [style.background-color]="color.hex || '#ccc'" [title]="color.name"></span>
+      }
+      @if (extraColors() > 0) {
+        <span class="small muted">+{{ extraColors() }}</span>
+      }
+    </p>
+  }
+</article>

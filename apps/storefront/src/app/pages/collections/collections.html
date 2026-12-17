@@ -1,0 +1,46 @@
+<div class="page container">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a routerLink="/">Home</a></li>
+      <li aria-current="page">Collections</li>
+    </ol>
+  </nav>
+
+  <div class="page-header">
+    <h1>Collections</h1>
+    <p>Designs grouped by theme. Every shirt in every collection is printed to order.</p>
+  </div>
+
+  @if (collections.isLoading()) {
+    <p class="state" role="status">Loading collections…</p>
+  } @else if (collections.error()) {
+    <div class="notice notice--error">
+      <p>We could not load the collections just now. Please refresh the page.</p>
+    </div>
+  } @else if (collections.value(); as items) {
+    @if (items.length === 0) {
+      <p class="state">No collections have been published yet.</p>
+    } @else {
+      <ul class="collection-grid">
+        @for (collection of items; track collection.id) {
+          <li>
+            <a class="collection-tile" [routerLink]="['/collections', collection.slug]">
+              <div class="media-frame">
+                @if (collection.featuredImageUrl || collection.artworkUrl; as image) {
+                  <img [src]="image" [alt]="collection.name" loading="lazy" decoding="async" />
+                }
+              </div>
+              <h2>{{ collection.name }}</h2>
+              <p class="small muted">
+                {{ collection.productCount }} {{ collection.productCount === 1 ? 'design' : 'designs' }}
+              </p>
+              @if (collection.description; as description) {
+                <p class="small">{{ description }}</p>
+              }
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  }
+</div>

@@ -1,0 +1,115 @@
+@use 'tokens' as *;
+
+.track {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+
+@media (min-width: $bp-md) {
+  .track {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+    gap: var(--space-7);
+  }
+}
+
+.track h2 {
+  font-size: var(--font-size-md);
+  margin-top: var(--space-6);
+}
+
+.track__main h2:first-child,
+.track__side h2:first-child {
+  margin-top: 0;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.timeline__item {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  padding: 0 0 var(--space-4) var(--space-5);
+  color: var(--color-muted);
+}
+
+// Connecting line between markers, stopping at the last entry.
+.timeline__item:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 14px;
+  bottom: 0;
+  width: 2px;
+  background: var(--color-border);
+}
+
+.timeline__marker {
+  position: absolute;
+  left: 0;
+  top: 6px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--color-border-strong);
+  background: var(--color-background);
+}
+
+.timeline__item.is-complete {
+  color: var(--color-text);
+}
+
+.timeline__item.is-complete .timeline__marker {
+  background: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.timeline__label {
+  font-weight: 700;
+}
+
+.shipment {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.shipment p {
+  margin: 0 0 var(--space-2);
+}
+
+.shipment__carrier {
+  font-weight: 700;
+}
+
+.shipment__items {
+  list-style: none;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  color: var(--color-muted);
+}
+
+.track__side {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  padding: var(--space-5);
+}
+
+.track__side address {
+  font-style: normal;
+  display: flex;
+  flex-direction: column;
+}
+
+.table .small {
+  display: block;
+}

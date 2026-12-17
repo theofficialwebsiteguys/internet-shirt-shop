@@ -1,0 +1,10 @@
+.policy-section + .policy-section {
+  margin-top: var(--space-6);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--color-border);
+}
+
+// Owner copy is plain text; keep the paragraph breaks they typed.
+.policy-body {
+  white-space: pre-line;
+}

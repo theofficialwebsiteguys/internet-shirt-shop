@@ -1,0 +1,49 @@
+@use 'tokens' as *;
+
+.collection-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: $bp-sm) {
+  .collection-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: $bp-md) {
+  .collection-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.collection-tile {
+  display: block;
+  text-decoration: none;
+  color: inherit;
+}
+
+.collection-tile .media-frame {
+  aspect-ratio: 4 / 3;
+}
+
+.collection-tile .media-frame img {
+  object-fit: cover;
+}
+
+.collection-tile h2 {
+  font-size: var(--font-size-md);
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+.collection-tile:hover h2 {
+  text-decoration: underline;
+}
+
+.collection-tile p {
+  margin: 0 0 var(--space-1);
+}

@@ -1,0 +1,168 @@
+<div class="page container">
+  <div class="page-header">
+    <h1>Your cart</h1>
+  </div>
+
+  @if (cart.isEmpty()) {
+    <div class="state">
+      <p>Your cart is empty.</p>
+      <p><a class="btn" routerLink="/shop">Browse the shop</a></p>
+    </div>
+  } @else {
+    <div class="cart">
+      <div class="cart__lines">
+        @if (validated.isLoading() && lines().length === 0) {
+          <p class="state" role="status">Checking prices and availability…</p>
+        } @else if (validated.error()) {
+          <div class="notice notice--error">
+            <p>We could not check your cart just now.</p>
+            <button type="button" class="btn btn--small" (click)="validated.reload()">Try again</button>
+          </div>
+        }
+
+        @if (lines().length > 0) {
+          <table class="table cart__table">
+            <caption class="visually-hidden">Items in your cart</caption>
+            <thead>
+              <tr>
+                <th scope="col" colspan="2">Item</th>
+                <th scope="col" class="num">Price</th>
+                <th scope="col">Quantity</th>
+                <th scope="col" class="num">Total</th>
+                <th scope="col"><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of lines(); track line.variantId) {
+                <tr [class.is-unavailable]="!line.available">
+                  <td class="cart__image">
+                    @if (line.imageUrl; as image) {
+                      <img [src]="image" [alt]="line.productName || 'Product'" width="72" height="72" loading="lazy" />
+                    }
+                  </td>
+                  <td>
+                    @if (line.productSlug) {
+                      <a [routerLink]="['/products', line.productSlug]">{{ line.productName }}</a>
+                    } @else {
+                      <span>{{ line.productName || 'Item no longer available' }}</span>
+                    }
+                    <p class="small muted">
+                      @if (line.color) {
+                        <span>{{ line.color }}</span>
+                      }
+                      @if (line.color && line.size) {
+                        <span> · </span>
+                      }
+                      @if (line.size) {
+                        <span>{{ line.size }}</span>
+                      }
+                    </p>
+                    @if (line.issue; as issue) {
+                      <p class="field-error">{{ issue }}</p>
+                    }
+                  </td>
+                  <td class="num">{{ money(line.unitPriceCents) }}</td>
+                  <td>
+                    <label class="visually-hidden" [attr.for]="'qty-' + line.variantId">
+                      Quantity for {{ line.productName }}
+                    </label>
+                    <input
+                      class="input cart__qty"
+                      [id]="'qty-' + line.variantId"
+                      type="number"
+                      inputmode="numeric"
+                      min="1"
+                      [max]="line.maxQuantity || maxQuantity"
+                      [value]="line.quantity"
+                      (change)="updateQuantity(line.variantId, $any($event.target).value)"
+                    />
+                  </td>
+                  <td class="num">{{ money(line.lineTotalCents) }}</td>
+                  <td>
+                    <button type="button" class="link-button" (click)="remove(line.variantId)">
+                      Remove<span class="visually-hidden"> {{ line.productName }}</span>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+
+        <p><a routerLink="/shop">Continue shopping</a></p>
+      </div>
+
+      <!-- Order summary -->
+      <aside class="cart__summary" aria-label="Order summary">
+        <h2>Summary</h2>
+
+        @if (countries().length > 1) {
+          <div class="field">
+            <label for="country">Ship to</label>
+            <select
+              id="country"
+              class="select"
+              [value]="country()"
+              (change)="country.set($any($event.target).value)"
+            >
+              @for (code of countries(); track code) {
+                <option [value]="code">{{ code }}</option>
+              }
+            </select>
+          </div>
+        }
+
+        @if (summary(); as totals) {
+          <dl class="summary-list">
+            <dt>Subtotal</dt>
+            <dd>{{ money(totals.subtotalCents) }}</dd>
+
+            <dt>Shipping</dt>
+            <dd>
+              @if (totals.shipping; as shipping) {
+                {{ shipping.amountCents === 0 ? 'Free' : money(shipping.amountCents) }}
+              } @else {
+                Calculated at checkout
+              }
+            </dd>
+
+            <dt class="total">Estimated total</dt>
+            <dd class="total">{{ money(totals.estimatedTotalCents) }}</dd>
+          </dl>
+
+          <p class="small muted">Taxes are calculated at checkout.</p>
+
+          @if (totals.shipping?.remainingForFreeShippingCents; as remaining) {
+            <p class="small">Spend {{ money(remaining) }} more for free shipping.</p>
+          }
+
+          @if (!totals.checkoutAvailable) {
+            <div class="notice notice--warning">
+              <p>{{ totals.checkoutUnavailableReason || 'Checkout is temporarily unavailable.' }}</p>
+            </div>
+          } @else if (blockingIssues().length > 0) {
+            <div class="notice notice--warning">
+              <p>Please fix the highlighted items before checking out.</p>
+            </div>
+          }
+        }
+
+        <button type="button" class="btn btn--large btn--block" [disabled]="!canCheckout()" (click)="checkout()">
+          {{ submitting() ? 'Starting checkout…' : 'Checkout' }}
+        </button>
+
+        <div aria-live="polite">
+          @if (checkoutError(); as error) {
+            <div class="notice notice--error"><p>{{ error }}</p></div>
+          }
+        </div>
+
+        @if (settings()?.isDemoMode) {
+          <p class="small owner-note">
+            Demo mode: this checkout is simulated and no money moves.
+          </p>
+        }
+      </aside>
+    </div>
+  }
+</div>

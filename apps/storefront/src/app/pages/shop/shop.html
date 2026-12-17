@@ -1,0 +1,87 @@
+<div class="page container">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a routerLink="/">Home</a></li>
+      <li aria-current="page">Shop</li>
+    </ol>
+  </nav>
+
+  <div class="page-header">
+    <h1>Shop all shirts</h1>
+    <p>Pick a design, then choose your colour and size. Everything is printed after you order.</p>
+  </div>
+
+  @if (facets.value(); as facets) {
+    <section class="filters" aria-label="Filter products">
+      @if (facets.colors.length > 0) {
+        <fieldset class="filters__group">
+          <legend class="label">Colour</legend>
+          <div class="filters__options">
+            @for (option of facets.colors; track option.name) {
+              <button
+                type="button"
+                class="chip"
+                [class.chip--active]="color() === option.name"
+                [attr.aria-pressed]="color() === option.name"
+                (click)="setFilter('color', option.name)"
+              >
+                <span class="swatch" [style.background-color]="option.hex || '#ccc'" aria-hidden="true"></span>
+                {{ option.name }}
+              </button>
+            }
+          </div>
+        </fieldset>
+      }
+
+      @if (facets.sizes.length > 0) {
+        <fieldset class="filters__group">
+          <legend class="label">Size</legend>
+          <div class="filters__options">
+            @for (option of facets.sizes; track option) {
+              <button
+                type="button"
+                class="chip"
+                [class.chip--active]="size() === option"
+                [attr.aria-pressed]="size() === option"
+                (click)="setFilter('size', option)"
+              >
+                {{ option }}
+              </button>
+            }
+          </div>
+        </fieldset>
+      }
+
+      @if (hasFilters()) {
+        <button type="button" class="link-button" (click)="clearFilters()">Clear filters</button>
+      }
+    </section>
+  }
+
+  @if (products.isLoading()) {
+    <p class="state" role="status">Loading shirts…</p>
+  } @else if (products.error()) {
+    <div class="notice notice--error">
+      <p>We could not load the catalogue just now. Please refresh the page.</p>
+    </div>
+  } @else if (products.value(); as items) {
+    <p class="small muted" role="status" aria-live="polite">
+      {{ resultCount() }} {{ resultCount() === 1 ? 'product' : 'products' }}
+    </p>
+
+    @if (items.length === 0) {
+      <div class="state">
+        <p>Nothing matches those filters yet.</p>
+        @if (hasFilters()) {
+          <button type="button" class="btn btn--secondary" (click)="clearFilters()">Clear filters</button>
+        }
+      </div>
+    } @else {
+      <ul class="product-grid product-grid--4">
+        @for (product of items; track product.id; let first = $first) {
+          <li><app-product-card [product]="product" [priority]="first" /></li>
+        }
+      </ul>
+    }
+  }
+</div>

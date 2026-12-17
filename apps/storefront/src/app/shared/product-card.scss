@@ -1,0 +1,44 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.card__link {
+  text-decoration: none;
+  color: inherit;
+}
+
+.card__link:hover .card__name {
+  text-decoration: underline;
+}
+
+.card__placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  color: var(--color-muted);
+  font-size: var(--font-size-sm);
+}
+
+.card__name {
+  font-size: var(--font-size-base);
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+.card__meta {
+  margin: 0 0 var(--space-1);
+}
+
+.card__price {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.card__colors {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+}

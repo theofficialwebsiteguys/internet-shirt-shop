@@ -1,0 +1,160 @@
+<div class="page container">
+  @if (order.isLoading()) {
+    <p class="state" role="status">Loading your order…</p>
+  } @else if (order.error()) {
+    <div class="container--narrow">
+      <h1>We could not find that order</h1>
+      <p>
+        This tracking link may have expired or been replaced by a newer one. Request a fresh link and we will email it
+        to you.
+      </p>
+      <p class="row">
+        <a class="btn" routerLink="/track">Request a new link</a>
+        <a class="btn btn--secondary" routerLink="/contact">Contact us</a>
+      </p>
+    </div>
+  } @else if (order.value(); as order) {
+    <div class="page-header">
+      <h1>Order {{ order.orderNumber }}</h1>
+      <p class="muted">Placed {{ order.orderDate | date: 'mediumDate' }}</p>
+    </div>
+
+    <div class="notice">
+      <p><strong>{{ order.statusLabel }}</strong></p>
+      <p class="small">{{ order.statusDescription }}</p>
+    </div>
+
+    <div class="track">
+      <div class="track__main">
+        <!-- Progress -->
+        <h2>Progress</h2>
+        <ol class="timeline">
+          @for (entry of order.timeline; track entry.label) {
+            <li class="timeline__item" [class.is-complete]="entry.complete">
+              <span class="timeline__marker" aria-hidden="true"></span>
+              <span class="timeline__label">{{ entry.label }}</span>
+              @if (entry.at; as at) {
+                <span class="small muted">{{ at | date: 'medium' }}</span>
+              }
+              <span class="visually-hidden">{{ entry.complete ? 'Complete' : 'Not yet' }}</span>
+            </li>
+          }
+        </ol>
+
+        <!-- Shipments -->
+        @if (shipmentsWithTracking().length > 0) {
+          <h2>Shipments</h2>
+          @for (shipment of shipmentsWithTracking(); track shipment.trackingNumber || $index) {
+            <div class="shipment">
+              <p class="shipment__carrier">
+                {{ shipment.carrier || 'Carrier' }}
+                @if (shipment.trackingNumber; as number) {
+                  <span class="muted">· {{ number }}</span>
+                }
+              </p>
+              @if (shipment.shippedAt; as shippedAt) {
+                <p class="small muted">Shipped {{ shippedAt | date: 'mediumDate' }}</p>
+              }
+              @if (shipment.deliveredAt; as deliveredAt) {
+                <p class="small muted">Delivered {{ deliveredAt | date: 'mediumDate' }}</p>
+              }
+              <ul class="shipment__items small">
+                @for (item of shipment.items; track item.productName + item.color + item.size) {
+                  <li>{{ item.quantity }} × {{ item.productName }} ({{ item.color }}, {{ item.size }})</li>
+                }
+              </ul>
+              @if (shipment.trackingUrl; as url) {
+                <p>
+                  <a class="btn btn--small" [href]="url" target="_blank" rel="noopener noreferrer">
+                    Track with the carrier
+                  </a>
+                </p>
+              }
+            </div>
+          }
+        }
+
+        <!-- Items -->
+        <h2>Items</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Item</th>
+                <th scope="col" class="num">Qty</th>
+                <th scope="col" class="num">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of order.items; track item.productSlug || item.productName) {
+                <tr>
+                  <td>
+                    @if (item.productSlug) {
+                      <a [routerLink]="['/products', item.productSlug]">{{ item.productName }}</a>
+                    } @else {
+                      {{ item.productName }}
+                    }
+                    <span class="small muted">{{ item.color }} · {{ item.size }}</span>
+                  </td>
+                  <td class="num">{{ item.quantity }}</td>
+                  <td class="num">{{ money(item.lineTotalCents) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Totals and address -->
+      <aside class="track__side">
+        <h2>Totals</h2>
+        <dl class="summary-list">
+          <dt>Subtotal</dt>
+          <dd>{{ money(order.subtotalCents) }}</dd>
+
+          @if (order.discountCents > 0) {
+            <dt>Discount</dt>
+            <dd>−{{ money(order.discountCents) }}</dd>
+          }
+
+          <dt>Shipping</dt>
+          <dd>{{ order.shippingCents === 0 ? 'Free' : money(order.shippingCents) }}</dd>
+
+          @if (order.taxCents > 0) {
+            <dt>Tax</dt>
+            <dd>{{ money(order.taxCents) }}</dd>
+          }
+
+          <dt class="total">Total</dt>
+          <dd class="total">{{ money(order.totalCents) }}</dd>
+
+          @if (order.refundedCents > 0) {
+            <dt>Refunded</dt>
+            <dd>−{{ money(order.refundedCents) }}</dd>
+          }
+        </dl>
+
+        <h2>Shipping to</h2>
+        <address class="small">
+          @if (order.shipTo.name; as name) {
+            <span>{{ name }}</span>
+          }
+          <span>
+            {{ order.shipTo.city }}{{ order.shipTo.region ? ', ' + order.shipTo.region : '' }}
+            {{ order.shipTo.country }}
+          </span>
+        </address>
+
+        @if (order.support.email; as email) {
+          <h2>Need help?</h2>
+          <p class="small">
+            Email <a [href]="'mailto:' + email">{{ email }}</a> and quote {{ order.orderNumber }}.
+            @if (order.support.hours; as hours) {
+              <span class="muted">{{ hours }}</span>
+            }
+          </p>
+        }
+      </aside>
+    </div>
+  }
+</div>

@@ -1,0 +1,61 @@
+@use 'tokens' as *;
+
+.mock-checkout {
+  display: grid;
+  gap: var(--space-6);
+  grid-template-columns: 1fr;
+  align-items: start;
+}
+
+@media (min-width: $bp-md) {
+  .mock-checkout {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+    gap: var(--space-7);
+  }
+}
+
+.mock-checkout h2 {
+  font-size: var(--font-size-md);
+  margin-top: var(--space-5);
+}
+
+.mock-checkout__form h2:first-child {
+  margin-top: 0;
+}
+
+.mock-checkout__summary {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  background: var(--color-surface);
+  padding: var(--space-5);
+}
+
+.mock-checkout__summary h2 {
+  margin-top: 0;
+}
+
+.mock-items {
+  list-style: none;
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  font-size: var(--font-size-sm);
+}
+
+.mock-items li {
+  display: grid;
+  gap: 0 var(--space-3);
+  grid-template-columns: 1fr auto;
+  padding-bottom: var(--space-2);
+  margin-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mock-items .small {
+  grid-column: 1;
+}
+
+.mock-items .num {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  font-variant-numeric: tabular-nums;
+}

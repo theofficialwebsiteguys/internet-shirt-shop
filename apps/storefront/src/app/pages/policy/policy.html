@@ -1,0 +1,48 @@
+<div class="page container container--narrow">
+  <nav class="breadcrumbs" aria-label="Breadcrumb">
+    <ol>
+      <li><a routerLink="/">Home</a></li>
+      <li aria-current="page">{{ heading() }}</li>
+    </ol>
+  </nav>
+
+  <div class="page-header">
+    <h1>{{ heading() }}</h1>
+  </div>
+
+  @if (pages.isLoading()) {
+    <p class="state" role="status">Loading…</p>
+  } @else if (pages.error()) {
+    <div class="notice notice--error">
+      <p>We could not load this page just now. Please refresh.</p>
+    </div>
+  } @else if (published().length === 0) {
+    <div class="state">
+      <p>This page has not been written yet.</p>
+      <p><a routerLink="/contact">Contact us</a> if you need this information now.</p>
+    </div>
+  } @else {
+    @if (anyUnapproved()) {
+      <div class="notice notice--warning">
+        <p class="small">
+          This policy is still in draft and has not been approved for publication. Please
+          <a routerLink="/contact">ask us</a> before relying on it.
+        </p>
+      </div>
+    }
+
+    <div class="prose">
+      @for (page of published(); track page.key) {
+        <section class="policy-section">
+          @if (published().length > 1) {
+            <h2>{{ page.title }}</h2>
+          }
+          <p class="policy-body">{{ page.body }}</p>
+          @if (page.updatedAt; as updated) {
+            <p class="small muted">Last updated {{ updated.slice(0, 10) }}</p>
+          }
+        </section>
+      }
+    </div>
+  }
+</div>
