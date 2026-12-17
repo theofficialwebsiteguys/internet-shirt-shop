@@ -11,13 +11,20 @@ import { SITE_ORIGIN } from './core/seo';
  * value the SSR server proxies browser traffic to; `API_URL` is the fallback for
  * deployments that terminate both behind one router.
  */
+function normalizeOrigin(value: string | undefined, fallback: string): string {
+  const trimmed = (value ?? '').trim().replace(/\/+$/, '');
+  if (!trimmed) return fallback;
+  // Hosts that expose service addresses as bare hostnames are assumed to be https.
+  return /^https?:\/\//.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
 function apiOrigin(): string {
   const env = process.env;
-  return (env['API_PROXY_TARGET'] || env['API_URL'] || 'http://localhost:3000').replace(/\/$/, '');
+  return normalizeOrigin(env['API_PROXY_TARGET'] || env['API_URL'], 'http://localhost:3000');
 }
 
 function siteOrigin(): string {
-  return (process.env['APP_URL'] || 'http://localhost:4200').replace(/\/$/, '');
+  return normalizeOrigin(process.env['APP_URL'], 'http://localhost:4200');
 }
 
 const serverConfig: ApplicationConfig = {

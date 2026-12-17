@@ -17,8 +17,17 @@ const angularApp = new AngularNodeAppEngine();
  * When set, browser traffic for the API is proxied through this server so the
  * storefront and API share a single origin. That keeps the browser on
  * same-origin relative URLs and avoids CORS entirely.
+ *
+ * Hosts that expose a service address as a bare hostname (Render's
+ * `fromService` references, for one) are accepted and assumed to be https.
  */
-const apiProxyTarget = (process.env['API_PROXY_TARGET'] ?? '').replace(/\/$/, '');
+function normalizeOrigin(value: string | undefined): string {
+  const trimmed = (value ?? '').trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
+  return /^https?:\/\//.test(trimmed) ? trimmed : `https://${trimmed}`;
+}
+
+const apiProxyTarget = normalizeOrigin(process.env['API_PROXY_TARGET']);
 
 /** Headers that describe a single connection and must not be forwarded. */
 const HOP_BY_HOP = new Set([

@@ -1,0 +1,111 @@
+# Render Blueprint: PostgreSQL + the API + the server-rendered storefront.
+#
+# Create with: Render Dashboard -> Blueprints -> New Blueprint Instance -> pick this repo.
+#
+# Two values cannot be filled in automatically, because the API validates that
+# APP_URL and API_URL are absolute https:// URLs and the service addresses are
+# not known until the services exist. Both are marked `sync: false`, so Render
+# asks for them on first deploy. Enter:
+#   APP_URL  = https://<storefront service>.onrender.com
+#   API_URL  = https://<api service>.onrender.com
+# After the first deploy, set the storefront's API_PROXY_TARGET to API_URL.
+#
+# Everything starts in mock mode: no payments are taken and no Printify orders
+# are created until the credentials below are filled in and FULFILLMENT_PAUSED
+# is turned off.
+
+databases:
+  - name: iss-db
+    databaseName: iss
+    user: iss
+    plan: free
+
+services:
+  # ---- API -------------------------------------------------------------------
+  - type: web
+    name: iss-api
+    runtime: node
+    plan: free
+    # `--include=dev` because the build needs TypeScript, which is a devDependency.
+    buildCommand: npm ci --include=dev && npm run build:api
+    # Migrations run from compiled output, so tsx is not needed in production.
+    # Safe to repeat: already-applied migrations are skipped.
+    startCommand: npm run db:migrate:prod -w @iss/api && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: iss-db
+          property: connectionString
+      - key: DATABASE_SSL
+        value: "true"
+      - key: TRUST_PROXY
+        value: "1"
+      # Generated once by Render and never shown in the repo. Must differ.
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: TRACKING_TOKEN_SECRET
+        generateValue: true
+      - key: APP_URL
+        sync: false
+      - key: API_URL
+        sync: false
+
+      # ---- Payments: mock until a real Stripe key is added ----
+      - key: PAYMENTS_MODE
+        value: mock
+      - key: LIVE_CHECKOUT_ENABLED
+        value: "false"
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: CHECKOUT_ALLOWED_COUNTRIES
+        value: US
+
+      # ---- Fulfillment: paused and manual until deliberately released ----
+      - key: FULFILLMENT_MODE
+        value: mock
+      - key: FULFILLMENT_PAUSED
+        value: "true"
+      - key: FULFILLMENT_ALLOW_TEST_PAYMENTS
+        value: "false"
+      - key: PRINTIFY_API_TOKEN
+        sync: false
+      - key: PRINTIFY_SHOP_ID
+        sync: false
+      - key: PRINTIFY_WEBHOOK_SECRET
+        sync: false
+
+      # ---- Email: logs to the database until a provider is configured ----
+      - key: EMAIL_PROVIDER
+        value: mock
+      - key: EMAIL_FROM
+        sync: false
+      - key: OWNER_ALERT_EMAIL
+        sync: false
+
+      # ---- Background work ----
+      - key: JOB_PROCESSING_ENABLED
+        value: "true"
+      - key: CATALOG_SYNC_ENABLED
+        value: "false"
+
+  # ---- Storefront (server-rendered) -------------------------------------------
+  - type: web
+    name: iss-storefront
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build:web
+    startCommand: node apps/storefront/dist/storefront/server/server.mjs
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Lets this server proxy /api and /sitemap.xml to the API, so the browser
+      # stays on one origin and never needs CORS.
+      - key: API_PROXY_TARGET
+        sync: false
+      - key: APP_URL
+        sync: false
