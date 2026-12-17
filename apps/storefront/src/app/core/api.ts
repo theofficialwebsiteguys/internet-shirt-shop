@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { InjectionToken, Injectable, inject } from '@angular/core';
 import type {
@@ -21,14 +22,31 @@ import type {
 import type { Observable } from 'rxjs';
 
 /**
- * Origin the API lives on. In the browser this stays empty so every call is
- * same-origin and relative: the dev server and the SSR server both proxy `/api`.
+ * Origin the API lives on.
+ *
+ * Empty means same-origin: every call is relative, which is what the dev server
+ * and the SSR server both arrange by proxying `/api`. That is the default and
+ * needs no configuration.
+ *
+ * To point the storefront at an API on another origin (say the frontend on
+ * `shop.example.com` and the API on `api.example.com`), set the meta tag in
+ * `index.html`. Note that the API's `CORS_ALLOWED_ORIGINS` must then list this
+ * frontend's origin, and that admin cookies only survive the hop when the two
+ * are on the same site, so prefer subdomains of one domain over two unrelated
+ * hosts such as `*.onrender.com`.
+ *
  * During server rendering there is no origin to be relative to, so the server
  * config overrides this with the API's own address.
  */
 export const API_BASE_URL = new InjectionToken<string>('API_BASE_URL', {
   providedIn: 'root',
-  factory: () => '',
+  factory: () => {
+    const configured = inject(DOCUMENT)
+      .querySelector('meta[name="iss-api-origin"]')
+      ?.getAttribute('content')
+      ?.trim();
+    return configured ? configured.replace(/\/+$/, '') : '';
+  },
 });
 
 /**
