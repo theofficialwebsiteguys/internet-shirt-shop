@@ -1,0 +1,460 @@
+<p class="small"><a routerLink="/admin/orders">← All orders</a></p>
+
+@if (detail.error(); as err) {
+  <div class="notice notice--error" role="alert"><p>{{ errorText(err) }}</p></div>
+}
+
+@if (d(); as data) {
+  @let o = data.order;
+  <div class="admin-head">
+    <h1>{{ o.orderNumber }}</h1>
+    <span [class]="badgeClass(o.mode)">{{ o.mode === 'test' ? 'Stripe test' : label(o.mode) }}</span>
+    <span [class]="badgeClass(o.paymentStatus)">{{ label(o.paymentStatus) }}</span>
+    <span [class]="badgeClass(o.fulfillmentStatus)">{{ label(o.fulfillmentStatus) }}</span>
+    <span class="spacer"></span>
+    <button type="button" class="btn btn--secondary btn--small" (click)="detail.reload()">Refresh</button>
+  </div>
+  <p class="small muted">Placed {{ when(o.createdAt) }} · Paid {{ when(o.paidAt) }}</p>
+
+  @if (o.fulfillmentAttention) {
+    <div class="notice notice--error" role="alert"><p><strong>Needs attention:</strong> {{ o.fulfillmentAttention }}</p></div>
+  }
+  @if (o.fulfillmentHoldReason) {
+    <div class="notice notice--warning" role="status"><p><strong>Held:</strong> {{ o.fulfillmentHoldReason }}</p></div>
+  }
+
+  <div class="columns">
+    <div>
+      <!-- Actions -->
+      <section class="card">
+        <div class="card__head"><h2>Fulfillment actions</h2></div>
+        <div class="row">
+          @if (canApprove()) {
+            <button type="button" class="btn" [disabled]="!!actions.busy()" (click)="approve()">Approve production</button>
+          }
+          @if (canRetry()) {
+            <button type="button" class="btn btn--secondary" [disabled]="!!actions.busy()" (click)="retry()">Submit to provider again</button>
+          }
+          @if (canSync()) {
+            <button type="button" class="btn btn--secondary" [disabled]="!!actions.busy()" (click)="sync()">Refresh from provider</button>
+          }
+          @if (!canApprove() && !canRetry() && !canSync()) {
+            <p class="muted small">No fulfillment actions are available for this order right now.</p>
+          }
+        </div>
+
+        @if (canCancel()) {
+          <details>
+            <summary>Cancel fulfillment</summary>
+            <form [formGroup]="cancelForm" (ngSubmit)="cancel()">
+              <div class="field">
+                <label for="cancel-reason">Reason (internal, also used in the customer email)</label>
+                <input id="cancel-reason" class="input" formControlName="reason" maxlength="500" />
+              </div>
+              <label class="checkbox"><input type="checkbox" formControlName="notifyCustomer" /> Email the customer that the order was cancelled</label>
+              <p class="small muted">Cancelling does not refund the customer. Use the refund form for that.</p>
+              <button type="submit" class="btn btn--danger btn--small" [disabled]="!!actions.busy()">Cancel fulfillment…</button>
+            </form>
+          </details>
+        }
+
+        @if (canSimulate()) {
+          <details>
+            <summary>Simulate provider update (development only)</summary>
+            <div class="toolbar">
+              <div class="field">
+                <label for="sim-action">Event</label>
+                <select id="sim-action" class="select" [ngModel]="simulation()" (ngModelChange)="simulation.set($event)">
+                  @for (s of simulations; track s.value) {
+                    <option [value]="s.value">{{ s.label }}</option>
+                  }
+                </select>
+              </div>
+              <button type="button" class="btn btn--secondary btn--small" [disabled]="!!actions.busy()" (click)="simulate()">Apply</button>
+            </div>
+          </details>
+        }
+      </section>
+
+      <!-- Items -->
+      <section class="card">
+        <h2>Items</h2>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th></th><th>Product</th><th>SKU</th><th class="num">Qty</th><th class="num">Price</th><th class="num">Total</th></tr></thead>
+            <tbody>
+              @for (item of o.items; track item.id) {
+                <tr>
+                  <td class="thumb">
+                    @if (item.imageUrl) {
+                      <img [src]="item.imageUrl" alt="" loading="lazy" />
+                    }
+                  </td>
+                  <td>
+                    {{ item.productName }}
+                    <div class="small muted">{{ item.colorName }} · {{ item.size }}</div>
+                  </td>
+                  <td class="mono">{{ item.sku ?? '—' }}</td>
+                  <td class="num">{{ item.quantity }}</td>
+                  <td class="num">{{ money(item.unitPriceCents, o.currency) }}</td>
+                  <td class="num">{{ money(item.lineTotalCents ?? item.unitPriceCents * item.quantity, o.currency) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <dl class="summary-list">
+          <dt>Subtotal</dt><dd>{{ money(o.subtotalCents, o.currency) }}</dd>
+          @if (o.discountCents) {
+            <dt>Discount</dt><dd>−{{ money(o.discountCents, o.currency) }}</dd>
+          }
+          <dt>Shipping</dt><dd>{{ money(o.shippingCents, o.currency) }}</dd>
+          <dt>Sales tax</dt><dd>{{ money(o.taxCents, o.currency) }}</dd>
+          <dt class="total">Total</dt><dd class="total">{{ money(o.totalCents, o.currency) }}</dd>
+          @if (o.refundedCents) {
+            <dt>Refunded</dt><dd>−{{ money(o.refundedCents, o.currency) }}</dd>
+          }
+        </dl>
+      </section>
+
+      <!-- Fulfillment -->
+      <section class="card">
+        <h2>Fulfillment</h2>
+        @if (data.fulfillmentOrders.length) {
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Provider</th><th>Provider order</th><th>Submission</th><th>Status</th><th class="num">Cost</th><th>Last error</th></tr></thead>
+              <tbody>
+                @for (f of data.fulfillmentOrders; track f.id) {
+                  <tr>
+                    <td>{{ f.provider }}</td>
+                    <td class="mono">{{ f.externalOrderId ?? '—' }}<div class="small muted">Ref {{ f.externalReference }}</div></td>
+                    <td><span [class]="badgeClass(f.submissionState)">{{ label(f.submissionState) }}</span><div class="small muted">{{ f.submissionAttempts }} attempt(s)</div></td>
+                    <td>
+                      <span [class]="badgeClass(f.status)">{{ label(f.status) }}</span>
+                      @if (f.providerStatus) {
+                        <div class="small muted">Provider: {{ f.providerStatus }}</div>
+                      }
+                      @if (f.attentionRequired) {
+                        <div class="small"><span class="badge badge--error">Attention</span> {{ f.attentionReason }}</div>
+                      }
+                    </td>
+                    <td class="num">
+                      {{ money(f.totalCostCents, o.currency) }}
+                      @if (f.totalShippingCents !== null) {
+                        <div class="small muted">+{{ money(f.totalShippingCents, o.currency) }} shipping</div>
+                      }
+                    </td>
+                    <td class="small">{{ f.lastError ?? '' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="muted">Not submitted to a provider yet.</p>
+        }
+
+        <h3>Shipments</h3>
+        @if (data.shipments.length) {
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Carrier</th><th>Tracking</th><th>Status</th><th>Shipped</th><th>Delivered</th></tr></thead>
+              <tbody>
+                @for (s of data.shipments; track s.id) {
+                  <tr>
+                    <td>{{ s.carrier ?? '—' }}</td>
+                    <td>
+                      @if (s.trackingUrl) {
+                        <a [href]="s.trackingUrl" target="_blank" rel="noopener noreferrer">{{ s.trackingNumber ?? 'Track' }}</a>
+                      } @else {
+                        {{ s.trackingNumber ?? '—' }}
+                      }
+                    </td>
+                    <td><span [class]="badgeClass(s.status)">{{ label(s.status) }}</span></td>
+                    <td class="nowrap">{{ when(s.shippedAt) }}</td>
+                    <td class="nowrap">{{ when(s.deliveredAt) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="muted small">No shipments yet.</p>
+        }
+      </section>
+
+      <!-- Payments and refunds -->
+      <section class="card">
+        <h2>Payment and refunds</h2>
+        @if (data.payments.length) {
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Provider</th><th>Status</th><th class="num">Amount</th><th class="num">Refunded</th><th class="num">Stripe fee</th><th>Method</th><th>Reference</th></tr></thead>
+              <tbody>
+                @for (p of data.payments; track p.id) {
+                  <tr>
+                    <td>{{ p.provider }}@if (!p.livemode) { <span class="badge badge--warn">Test</span> }</td>
+                    <td><span [class]="badgeClass(p.status)">{{ label(p.status) }}</span></td>
+                    <td class="num">{{ money(p.amountCents, p.currency) }}</td>
+                    <td class="num">{{ money(p.amountRefundedCents, p.currency) }}</td>
+                    <td class="num">{{ p.feeCents === null ? 'Not yet known' : money(p.feeCents, p.currency) }}</td>
+                    <td>{{ p.paymentMethodType ?? '—' }}</td>
+                    <td class="mono">{{ p.paymentIntentId ?? p.chargeId ?? '—' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="muted">No payment recorded.</p>
+        }
+
+        @if (data.refunds.length) {
+          <h3>Refunds</h3>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Date</th><th class="num">Amount</th><th>Status</th><th>Reason</th><th>Note</th></tr></thead>
+              <tbody>
+                @for (r of data.refunds; track r.id) {
+                  <tr>
+                    <td class="nowrap">{{ when(r.createdAt) }}</td>
+                    <td class="num">{{ money(r.amountCents, r.currency) }}</td>
+                    <td><span [class]="badgeClass(r.status)">{{ label(r.status) }}</span></td>
+                    <td>{{ r.reason ? label(r.reason) : '—' }}</td>
+                    <td>{{ r.note ?? '' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @if (refundable() > 0) {
+          <details>
+            <summary>Issue a refund</summary>
+            <form [formGroup]="refundForm" (ngSubmit)="refund()" novalidate>
+              <div class="form-grid form-grid--2">
+                <div class="field">
+                  <label for="refund-amount">Amount ({{ currency() }})</label>
+                  <input
+                    id="refund-amount"
+                    class="input"
+                    inputmode="decimal"
+                    formControlName="amount"
+                    [attr.aria-invalid]="!!refundError()"
+                    aria-describedby="refund-amount-hint refund-amount-error"
+                  />
+                  <span id="refund-amount-hint" class="hint">Up to {{ money(refundable(), currency()) }}</span>
+                  @if (refundError(); as e) {
+                    <span id="refund-amount-error" class="field-error">{{ e }}</span>
+                  }
+                </div>
+                <div class="field">
+                  <label for="refund-reason">Reason</label>
+                  <select id="refund-reason" class="select" formControlName="reason">
+                    <option value="requested_by_customer">Requested by customer</option>
+                    <option value="duplicate">Duplicate</option>
+                    <option value="fraudulent">Fraudulent</option>
+                    <option value="">Other</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field">
+                <label for="refund-note">Internal note</label>
+                <input id="refund-note" class="input" formControlName="note" maxlength="1000" />
+              </div>
+              <button type="submit" class="btn btn--danger btn--small" [disabled]="!!actions.busy()">Review refund…</button>
+            </form>
+          </details>
+        }
+      </section>
+
+      <!-- Emails -->
+      <section class="card">
+        <h2>Emails</h2>
+        @if (data.emails.length) {
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Email</th><th>To</th><th>Status</th><th>Sent</th><th></th></tr></thead>
+              <tbody>
+                @for (e of data.emails; track e.id) {
+                  <tr>
+                    <td class="col-wide">{{ label(e.type) }}<div class="small muted">{{ e.subject }}</div></td>
+                    <td class="small">{{ e.recipient }}</td>
+                    <td>
+                      <span [class]="badgeClass(e.status)">{{ label(e.status) }}</span>
+                      @if (e.lastError) {
+                        <div class="small">{{ e.lastError }}</div>
+                      }
+                    </td>
+                    <td class="nowrap small">{{ when(e.sentAt) }}</td>
+                    <td>
+                      @if (e.category === 'transactional') {
+                        <button type="button" class="btn btn--ghost btn--small" [disabled]="!!actions.busy()" (click)="resend(e.id, e.type)">Resend</button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @else {
+          <p class="muted">No emails sent for this order.</p>
+        }
+      </section>
+
+      <section class="card">
+        <details>
+          <summary>Activity log ({{ data.auditLogs.length }})</summary>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>When</th><th>Who</th><th>What</th><th>Details</th></tr></thead>
+              <tbody>
+                @for (a of data.auditLogs; track a.id) {
+                  <tr>
+                    <td class="nowrap small">{{ when(a.createdAt) }}</td>
+                    <td class="small">{{ a.actorType }}</td>
+                    <td class="small">{{ a.action }}</td>
+                    <td class="mono">{{ auditData(a.data) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
+        <details>
+          <summary>Background jobs ({{ data.jobs.length }})</summary>
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Job</th><th>Status</th><th class="num">Attempts</th><th>Updated</th><th>Last error</th></tr></thead>
+              <tbody>
+                @for (j of data.jobs; track j.id) {
+                  <tr>
+                    <td class="small">{{ j.type }}</td>
+                    <td><span [class]="badgeClass(j.status)">{{ label(j.status) }}</span></td>
+                    <td class="num">{{ j.attempts }}/{{ j.maxAttempts }}</td>
+                    <td class="nowrap small">{{ when(j.updatedAt) }}</td>
+                    <td class="small">{{ j.lastError ?? '' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+    </div>
+
+    <div>
+      <!-- Customer -->
+      <section class="card">
+        <h2>Customer</h2>
+        <dl class="kv">
+          <dt>Name</dt><dd>{{ o.customerName ?? '—' }}</dd>
+          <dt>Email</dt><dd>@if (o.email) { <a [href]="'mailto:' + o.email">{{ o.email }}</a> } @else { — }</dd>
+          <dt>Phone</dt><dd>{{ o.phone ?? '—' }}</dd>
+        </dl>
+        @if (o.customerId) {
+          <p class="small"><a [routerLink]="['/admin/customers', o.customerId]">Customer history</a></p>
+        }
+      </section>
+
+      <section class="card">
+        <div class="card__head">
+          <h2>Ship to</h2>
+          <span class="spacer"></span>
+          @if (!editingAddress()) {
+            <button type="button" class="btn btn--ghost btn--small" (click)="editingAddress.set(true)">Edit</button>
+          }
+        </div>
+        @if (!editingAddress()) {
+          @if (o.shippingAddress; as a) {
+            <address class="small">
+              {{ a.name }}<br />
+              {{ a.line1 }}<br />
+              @if (a.line2) {
+                {{ a.line2 }}<br />
+              }
+              {{ a.city }}, {{ a.state }} {{ a.postalCode }}<br />
+              {{ a.country }}
+            </address>
+          } @else {
+            <p class="muted small">No address yet (it is collected at checkout).</p>
+          }
+        } @else {
+          <form [formGroup]="addressForm" (ngSubmit)="saveAddress()" novalidate>
+            <p class="small muted">Address changes only reach the provider if the order has not been submitted yet.</p>
+            <div class="field"><label for="addr-name">Name</label><input id="addr-name" class="input" formControlName="name" [attr.aria-invalid]="invalidAddress('name')" /></div>
+            <div class="field"><label for="addr-line1">Address line 1</label><input id="addr-line1" class="input" formControlName="line1" [attr.aria-invalid]="invalidAddress('line1')" /></div>
+            <div class="field"><label for="addr-line2">Address line 2</label><input id="addr-line2" class="input" formControlName="line2" /></div>
+            <div class="form-grid form-grid--2">
+              <div class="field"><label for="addr-city">City</label><input id="addr-city" class="input" formControlName="city" [attr.aria-invalid]="invalidAddress('city')" /></div>
+              <div class="field"><label for="addr-state">State</label><input id="addr-state" class="input" formControlName="state" [attr.aria-invalid]="invalidAddress('state')" /></div>
+              <div class="field"><label for="addr-zip">ZIP code</label><input id="addr-zip" class="input" formControlName="postalCode" [attr.aria-invalid]="invalidAddress('postalCode')" /></div>
+              <div class="field"><label for="addr-country">Country (2 letters)</label><input id="addr-country" class="input" formControlName="country" maxlength="2" [attr.aria-invalid]="invalidAddress('country')" /></div>
+            </div>
+            <div class="field"><label for="addr-phone">Phone</label><input id="addr-phone" class="input" formControlName="phone" /></div>
+            @if (addressForm.invalid && addressForm.touched) {
+              <p class="field-error" role="alert">Fill in the highlighted fields.</p>
+            }
+            <div class="row">
+              <button type="submit" class="btn btn--small" [disabled]="!!actions.busy()">Save address</button>
+              <button type="button" class="btn btn--ghost btn--small" (click)="cancelAddress()">Cancel</button>
+            </div>
+          </form>
+        }
+      </section>
+
+      <section class="card">
+        <h2>Tracking link</h2>
+        @if (data.trackingUrl; as url) {
+          <p class="mono">{{ url }}</p>
+          <div class="row">
+            <button type="button" class="btn btn--secondary btn--small" (click)="copyTrackingLink(url)">Copy link</button>
+            <button type="button" class="btn btn--ghost btn--small" [disabled]="!!actions.busy()" (click)="rotateTracking()">Replace link…</button>
+          </div>
+        } @else {
+          <p class="muted small">Available once the order is paid.</p>
+        }
+      </section>
+
+      <section class="card">
+        <h2>Profit</h2>
+        @let e = data.economics;
+        <dl class="kv">
+          <dt>Net sales</dt><dd>{{ money(e.netSalesCents, o.currency) }}</dd>
+          <dt>Production</dt><dd>{{ money(e.productionCostCents, o.currency) }} <span class="small muted">{{ e.productionCostIsActual ? 'actual' : 'estimated' }}</span></dd>
+          <dt>Shipping cost</dt><dd>{{ money(e.shippingCostCents, o.currency) }} <span class="small muted">{{ e.shippingCostIsActual ? 'actual' : 'estimated' }}</span></dd>
+          <dt>Provider tax</dt><dd>{{ money(e.fulfillmentTaxCents, o.currency) }}</dd>
+          <dt>Stripe fee</dt><dd>{{ e.processingFeeKnown ? money(e.processingFeeCents, o.currency) : 'Not yet known' }}</dd>
+          <dt>Contribution</dt><dd><strong>{{ money(e.contributionCents, o.currency) }}</strong>&ngsp;<span class="small muted">{{ e.contributionConfirmed ? 'confirmed' : 'estimated' }}</span></dd>
+        </dl>
+      </section>
+
+      @if (data.attribution; as a) {
+        <section class="card">
+          <h2>Marketing source</h2>
+          <dl class="kv">
+            <dt>Source</dt><dd>{{ a.source ?? '—' }}</dd>
+            <dt>Medium</dt><dd>{{ a.medium ?? '—' }}</dd>
+            <dt>Campaign</dt><dd>{{ a.campaign ?? '—' }}</dd>
+            <dt>Referrer</dt><dd>{{ a.referrerHost ?? '—' }}</dd>
+            <dt>Landing page</dt><dd>{{ a.landingPath ?? '—' }}</dd>
+          </dl>
+        </section>
+      }
+
+      <section class="card">
+        <h2>Internal notes</h2>
+        <div class="field">
+          <label for="order-notes" class="visually-hidden">Internal notes</label>
+          <textarea id="order-notes" class="textarea" maxlength="5000" [ngModel]="notes()" (ngModelChange)="notes.set($event)"></textarea>
+          <span class="hint">Never shown to the customer.</span>
+        </div>
+        <button type="button" class="btn btn--secondary btn--small" [disabled]="!!actions.busy()" (click)="saveNotes()">Save notes</button>
+      </section>
+    </div>
+  </div>
+} @else if (detail.isLoading()) {
+  <p class="state" role="status">Loading…</p>
+}

@@ -1,0 +1,162 @@
+<div class="admin-head">
+  <h1>Collections</h1>
+  <span class="spacer"></span>
+  @if (editing() === null) {
+    <button type="button" class="btn btn--small" (click)="startCreate()">New collection</button>
+  }
+</div>
+
+@if (collections.error(); as err) {
+  <div class="notice notice--error" role="alert"><p>{{ errorText(err) }}</p></div>
+}
+
+@if (editing() !== null) {
+  <section class="card">
+    <h2>{{ editing() === 'new' ? 'New collection' : 'Edit collection' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="form-grid form-grid--2">
+        <div class="field">
+          <label for="c-name">Name</label>
+          <input id="c-name" class="input" formControlName="name" [attr.aria-invalid]="invalid('name')" />
+        </div>
+        <div class="field">
+          <label for="c-slug">Web address</label>
+          <input id="c-slug" class="input" formControlName="slug" [attr.aria-invalid]="invalid('slug')" />
+          <span class="hint">/collections/{{ form.controls.slug.value }}</span>
+          @if (invalid('slug')) {
+            <span class="field-error">Use lowercase letters, numbers and single hyphens.</span>
+          }
+        </div>
+      </div>
+      <div class="field">
+        <label for="c-desc">Description</label>
+        <textarea id="c-desc" class="textarea" rows="3" formControlName="description"></textarea>
+      </div>
+      <div class="form-grid form-grid--2">
+        <div class="field">
+          <label for="c-art">Artwork image</label>
+          <input id="c-art" class="input" formControlName="artworkUrl" placeholder="/assets/brand/… or https://…" [attr.aria-invalid]="invalid('artworkUrl')" />
+          <span class="hint">The collection's own artwork, e.g. the Never Forget wordmark file.</span>
+        </div>
+        <div class="field">
+          <label for="c-img">Featured image</label>
+          <input id="c-img" class="input" formControlName="featuredImageUrl" placeholder="/assets/… or https://…" [attr.aria-invalid]="invalid('featuredImageUrl')" />
+          <span class="hint">Leave empty to use the first product's image.</span>
+        </div>
+      </div>
+      <div class="form-grid form-grid--3">
+        <div class="field">
+          <label for="c-order">Display order</label>
+          <input id="c-order" class="input" type="number" min="0" formControlName="displayOrder" />
+        </div>
+      </div>
+      <label class="checkbox"><input type="checkbox" formControlName="isPublished" /> Published (visible in the store)</label>
+      <label class="checkbox"><input type="checkbox" formControlName="isFeatured" /> Featured</label>
+
+      <div class="form-grid form-grid--2">
+        <div class="field">
+          <label for="c-seo-title">Search page title</label>
+          <input id="c-seo-title" class="input" formControlName="seoTitle" maxlength="70" />
+        </div>
+        <div class="field">
+          <label for="c-seo-desc">Search description</label>
+          <input id="c-seo-desc" class="input" formControlName="seoDescription" maxlength="170" />
+        </div>
+      </div>
+      <div class="field">
+        <label for="c-links">Marketing links</label>
+        <textarea id="c-links" class="textarea" rows="3" formControlName="marketingLinks" placeholder="Instagram | https://instagram.com/…"></textarea>
+        <span class="hint">One per line: Label | https://address</span>
+      </div>
+
+      <h3>Products in this collection</h3>
+      <p class="small muted">A product belongs to one collection. Adding it here moves it from any other collection.</p>
+      @if (members().length) {
+        <ol class="stack">
+          @for (id of members(); track id; let i = $index; let last = $last) {
+            <li class="row">
+              <span class="spacer">{{ productName(id) }}</span>
+              <button type="button" class="btn btn--ghost btn--small" [disabled]="i === 0" (click)="move(i, -1)" [attr.aria-label]="'Move ' + productName(id) + ' up'">Up</button>
+              <button type="button" class="btn btn--ghost btn--small" [disabled]="last" (click)="move(i, 1)" [attr.aria-label]="'Move ' + productName(id) + ' down'">Down</button>
+              <button type="button" class="btn btn--ghost btn--small" (click)="toggleMember(id, false)">Remove</button>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="muted small">No products yet.</p>
+      }
+      <fieldset>
+        <legend class="small"><strong>Add products</strong></legend>
+        @for (p of productList(); track p.id) {
+          @if (!members().includes(p.id) && p.status !== 'archived') {
+            <label class="checkbox">
+              <input type="checkbox" (change)="toggleMember(p.id, true)" />
+              {{ p.name }} <span class="small muted">({{ label(p.status) }}{{ p.collection ? ', now in ' + p.collection.name : '' }})</span>
+            </label>
+          }
+        }
+      </fieldset>
+
+      <div class="row" style="margin-top: var(--space-4)">
+        <button type="submit" class="btn" [disabled]="!!actions.busy()">Save collection</button>
+        <button type="button" class="btn btn--ghost" (click)="editing.set(null)">Cancel</button>
+      </div>
+    </form>
+  </section>
+}
+
+@if (collections.hasValue()) {
+  <section class="card">
+    <h2>Homepage</h2>
+    <div class="toolbar">
+      <div class="field">
+        <label for="homepage-collection">Collection featured on the homepage</label>
+        <select id="homepage-collection" class="select" [ngModel]="homepage()" (ngModelChange)="setHomepage($event)" [disabled]="!!actions.busy()">
+          <option value="">None</option>
+          @for (c of list(); track c.id) {
+            <option [value]="c.id">{{ c.name }}</option>
+          }
+        </select>
+      </div>
+    </div>
+  </section>
+
+  @if (list().length) {
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Collection</th><th>Status</th><th class="num">Products</th><th class="num">Order</th><th></th></tr></thead>
+        <tbody>
+          @for (c of list(); track c.id) {
+            <tr>
+              <td>
+                {{ c.name }}
+                <div class="small muted">/collections/{{ c.slug }}</div>
+              </td>
+              <td>
+                <span [class]="badgeClass(c.isPublished ? 'published' : 'draft')">{{ c.isPublished ? 'Published' : 'Hidden' }}</span>
+                @if (c.isHomepageFeatured) {
+                  <span class="badge badge--dark">Homepage</span>
+                }
+              </td>
+              <td class="num">{{ c.products.length }}</td>
+              <td class="num">{{ c.displayOrder }}</td>
+              <td class="nowrap">
+                <button type="button" class="btn btn--ghost btn--small" (click)="startEdit(c)">Edit</button>
+                @if (c.isPublished) {
+                  <a class="btn btn--ghost btn--small" [href]="'/collections/' + c.slug" target="_blank" rel="noopener">View</a>
+                }
+                <button type="button" class="btn btn--ghost btn--small" [disabled]="!!actions.busy()" (click)="remove(c)">Delete</button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="state">No collections yet.</p>
+  }
+} @else if (collections.isLoading()) {
+  <p class="state" role="status">Loading…</p>
+}
+
+<p class="small muted">Products are edited on the <a routerLink="/admin/products">Products</a> page.</p>

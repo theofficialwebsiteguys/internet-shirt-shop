@@ -37,16 +37,35 @@ const confirmed = z.literal(true, { error: 'Explicit confirmation is required fo
 
 const dateParam = z.string().regex(/^\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?$/).transform((v) => new Date(v));
 
+/** An IANA time zone name such as America/New_York, as browsers report it. */
+const timeZoneParam = z
+  .string()
+  .max(64)
+  .regex(/^[A-Za-z]+(?:[/_+-][A-Za-z0-9]+)*$/)
+  .refine((tz) => {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: tz });
+      return true;
+    } catch {
+      return false;
+    }
+  }, 'Unknown time zone.');
+
 function rangeFrom(query: unknown): DashboardRange {
   const q = parse(
-    z.object({ from: dateParam.optional(), to: dateParam.optional(), mode: z.enum(['mock', 'test', 'live', 'all']).optional() }),
+    z.object({
+      from: dateParam.optional(),
+      to: dateParam.optional(),
+      mode: z.enum(['mock', 'test', 'live', 'all']).optional(),
+      tz: timeZoneParam.optional(),
+    }),
     query,
   );
   const to = q.to ?? new Date();
   const from = q.from ?? new Date(to.getTime() - 30 * 86400_000);
   if (from >= to) throw badRequest('"from" must be before "to".');
   if (to.getTime() - from.getTime() > 3 * 366 * 86400_000) throw badRequest('Date range too large (max 3 years).');
-  return { from, to, mode: q.mode ?? defaultMode() };
+  return { from, to, mode: q.mode ?? defaultMode(), timeZone: q.tz };
 }
 
 export function adminRouter(): Router {

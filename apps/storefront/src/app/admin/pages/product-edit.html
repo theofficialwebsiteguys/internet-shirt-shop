@@ -1,0 +1,399 @@
+<p class="small"><a routerLink="/admin/products">← All products</a></p>
+
+@if (detail.error(); as err) {
+  <div class="notice notice--error" role="alert"><p>{{ errorText(err) }}</p></div>
+}
+
+@if (product(); as p) {
+  <div class="admin-head">
+    <h1>{{ p.name }}</h1>
+    <span [class]="badgeClass(p.status)">{{ label(p.status) }}</span>
+    <span class="spacer"></span>
+    @if (p.status === 'published') {
+      <a class="btn btn--ghost btn--small" [href]="'/products/' + p.slug" target="_blank" rel="noopener">View in store</a>
+      <button type="button" class="btn btn--secondary btn--small" [disabled]="!!actions.busy()" (click)="setStatus('draft')">Unpublish</button>
+    } @else {
+      <button type="button" class="btn btn--small" [disabled]="!!actions.busy() || !check()?.canPublish" (click)="setStatus('published')">Publish</button>
+    }
+    @if (p.status !== 'archived') {
+      <button type="button" class="btn btn--ghost btn--small" [disabled]="!!actions.busy()" (click)="setStatus('archived')">Archive</button>
+    } @else {
+      <button type="button" class="btn btn--secondary btn--small" [disabled]="!!actions.busy()" (click)="setStatus('draft')">Restore as draft</button>
+    }
+  </div>
+
+  @if (check(); as c) {
+    @if (c.blockers.length) {
+      <div class="notice notice--error" role="alert">
+        <p><strong>Cannot publish yet:</strong></p>
+        <ul>
+          @for (b of c.blockers; track b) {
+            <li>{{ b }}</li>
+          }
+        </ul>
+      </div>
+    }
+    @if (c.warnings.length) {
+      <div class="notice notice--warning">
+        <ul>
+          @for (w of c.warnings; track w) {
+            <li>{{ w }}</li>
+          }
+        </ul>
+      </div>
+    }
+  }
+
+  <div class="columns">
+    <div>
+      <!-- Details -->
+      <section class="card">
+        <h2>Details</h2>
+        <form [formGroup]="form" (ngSubmit)="saveDetails()" novalidate>
+          <div class="form-grid form-grid--2">
+            <div class="field">
+              <label for="p-name">Name</label>
+              <input id="p-name" class="input" formControlName="name" [attr.aria-invalid]="invalid('name')" />
+            </div>
+            <div class="field">
+              <label for="p-short">Short name</label>
+              <input id="p-short" class="input" formControlName="shortName" />
+              <span class="hint">Used in tight spaces, e.g. "The Classic Tee".</span>
+            </div>
+          </div>
+          <div class="field">
+            <label for="p-slug">Web address</label>
+            <input id="p-slug" class="input" formControlName="slug" [attr.aria-invalid]="invalid('slug')" />
+            <span class="hint">/products/{{ form.controls.slug.value }} · lowercase letters, numbers and hyphens</span>
+            @if (invalid('slug')) {
+              <span class="field-error">Use lowercase letters, numbers and single hyphens.</span>
+            }
+          </div>
+          <div class="field">
+            <label for="p-shortdesc">Short description</label>
+            <textarea id="p-shortdesc" class="textarea" rows="2" formControlName="shortDescription"></textarea>
+            <span class="hint">Shown on product cards and as the fallback search description.</span>
+          </div>
+          <div class="field">
+            <label for="p-desc">Description</label>
+            <textarea id="p-desc" class="textarea" rows="8" formControlName="description"></textarea>
+          </div>
+
+          <h3>Garment</h3>
+          <div class="form-grid form-grid--3">
+            <div class="field"><label for="p-man">Manufacturer</label><input id="p-man" class="input" formControlName="manufacturer" /></div>
+            <div class="field"><label for="p-model">Model</label><input id="p-model" class="input" formControlName="garmentModel" /></div>
+            <div class="field"><label for="p-type">Garment type</label><input id="p-type" class="input" formControlName="garmentType" /></div>
+            <div class="field"><label for="p-material">Material</label><input id="p-material" class="input" formControlName="material" /></div>
+            <div class="field"><label for="p-fit">Fit</label><input id="p-fit" class="input" formControlName="fit" /></div>
+            <div class="field"><label for="p-weight">Fabric weight</label><input id="p-weight" class="input" formControlName="fabricWeight" /></div>
+          </div>
+          <div class="form-grid form-grid--2">
+            <div class="field">
+              <label for="p-care">Care instructions</label>
+              <textarea id="p-care" class="textarea" rows="5" formControlName="careInstructions"></textarea>
+              <span class="hint">One per line.</span>
+            </div>
+            <div class="field">
+              <label for="p-features">Features</label>
+              <textarea id="p-features" class="textarea" rows="5" formControlName="features"></textarea>
+              <span class="hint">One per line.</span>
+            </div>
+          </div>
+
+          <h3>Merchandising</h3>
+          <div class="form-grid form-grid--3">
+            <div class="field">
+              <label for="p-collection">Collection</label>
+              <select id="p-collection" class="select" formControlName="collectionId">
+                <option value="">None</option>
+                @for (c of collectionList(); track c.id) {
+                  <option [value]="c.id">{{ c.name }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="p-order">Order in shop</label>
+              <input id="p-order" class="input" type="number" min="0" formControlName="displayOrder" />
+            </div>
+            <div class="field">
+              <label for="p-corder">Order in collection</label>
+              <input id="p-corder" class="input" type="number" min="0" formControlName="collectionDisplayOrder" />
+            </div>
+          </div>
+          <label class="checkbox"><input type="checkbox" formControlName="isFeatured" /> Feature on the homepage</label>
+
+          <h3>Search engines</h3>
+          <div class="field">
+            <label for="p-seo-title">Page title</label>
+            <input id="p-seo-title" class="input" formControlName="seoTitle" maxlength="70" />
+            <span class="hint">{{ form.controls.seoTitle.value.length }}/70 · leave empty to use the product name</span>
+          </div>
+          <div class="field">
+            <label for="p-seo-desc">Meta description</label>
+            <textarea id="p-seo-desc" class="textarea" rows="2" formControlName="seoDescription" maxlength="170"></textarea>
+            <span class="hint">{{ form.controls.seoDescription.value.length }}/170</span>
+          </div>
+
+          <button type="submit" class="btn" [disabled]="!!actions.busy()">Save details</button>
+        </form>
+      </section>
+
+      <!-- Prices by size -->
+      <section class="card">
+        <h2>Prices by size</h2>
+        <p class="small muted">Sets the price for every color of each size. Use the variant table below for one-off exceptions.</p>
+        <div class="form-grid form-grid--3">
+          @for (s of sizes(); track s.size) {
+            <div class="field">
+              <label [for]="'size-price-' + s.size">{{ s.size }} ($)</label>
+              <input
+                [id]="'size-price-' + s.size"
+                class="input"
+                inputmode="decimal"
+                [ngModel]="sizePrices()[s.size]"
+                (ngModelChange)="setSizePrice(s.size, $event)"
+              />
+              @if (s.mixed) {
+                <span class="hint">Colors currently have different prices.</span>
+              }
+            </div>
+          }
+        </div>
+        <label class="checkbox">
+          <input type="checkbox" [ngModel]="saveAsDefault()" (ngModelChange)="saveAsDefault.set($event)" />
+          Also use these as the default prices for future imports
+        </label>
+        <button type="button" class="btn btn--secondary" [disabled]="!!actions.busy() || !sizes().length" (click)="applySizePrices()">Apply prices</button>
+      </section>
+
+      <!-- Variants -->
+      <section class="card">
+        <div class="card__head">
+          <h2>Variants</h2>
+          <span class="spacer"></span>
+          <button type="button" class="btn btn--small" [disabled]="!!actions.busy() || !changedVariants()" (click)="saveVariants()">
+            Save {{ changedVariants() || '' }} change{{ changedVariants() === 1 ? '' : 's' }}
+          </button>
+        </div>
+        <p class="small muted">
+          Costs and availability come from Printify and refresh on each sync. "Sell" turns a variant off in this store
+          without changing Printify.
+        </p>
+        @for (g of variantGroups(); track g.color) {
+          <h3 class="row">
+            <span class="swatch" [style.background]="g.hex ?? '#ccc'" aria-hidden="true"></span>
+            {{ g.color }}
+          </h3>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr><th>Size</th><th>SKU</th><th>Price ($)</th><th class="num">Cost</th><th class="num">Margin</th><th>Printify</th><th>Sell</th></tr>
+              </thead>
+              <tbody>
+                @for (v of g.variants; track v.id) {
+                  <tr [class.is-muted]="!!v.removedAt || !v.isPurchasable">
+                    <td>
+                      {{ v.size }}
+                      @if (v.needsPriceReview) {
+                        <span class="badge badge--error">Review price</span>
+                      }
+                    </td>
+                    <td class="mono">{{ v.sku ?? '—' }}</td>
+                    <td>
+                      <label class="visually-hidden" [for]="'v-price-' + v.id">{{ g.color }} {{ v.size }} price</label>
+                      <input
+                        [id]="'v-price-' + v.id"
+                        class="input input--price"
+                        inputmode="decimal"
+                        [disabled]="!!v.removedAt"
+                        [ngModel]="variantEdits()[v.id]?.price"
+                        (ngModelChange)="setVariant(v.id, { price: $event })"
+                      />
+                    </td>
+                    <td class="num">{{ money(v.estimatedCostCents) }}</td>
+                    <td class="num">{{ margin(v) }}</td>
+                    <td class="small">
+                      @if (v.removedAt) {
+                        Removed in Printify
+                      } @else if (!v.isEnabled) {
+                        Disabled in Printify
+                      } @else if (!v.isAvailable) {
+                        Out of stock
+                      } @else {
+                        Available
+                      }
+                    </td>
+                    <td>
+                      <label class="visually-hidden" [for]="'v-active-' + v.id">Sell {{ g.color }} {{ v.size }}</label>
+                      <input
+                        [id]="'v-active-' + v.id"
+                        type="checkbox"
+                        [disabled]="!!v.removedAt"
+                        [ngModel]="variantEdits()[v.id]?.isActive"
+                        (ngModelChange)="setVariant(v.id, { isActive: $event })"
+                      />
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        } @empty {
+          <p class="muted">No variants. Import or link this product from Printify on the Products page.</p>
+        }
+      </section>
+
+      <!-- Images -->
+      <section class="card">
+        <h2>Images</h2>
+        <p class="small muted">Images from Printify return after each sync. Hide one instead of deleting it.</p>
+        <div class="image-grid">
+          @for (img of images(); track img.id) {
+            @let e = imageEdits()[img.id];
+            <div class="image-tile" [class.is-hidden]="img.isHidden">
+              <img [src]="img.src" [alt]="img.alt ?? ''" loading="lazy" />
+              <div class="row small">
+                @if (img.isDefault) {
+                  <span class="badge badge--ok">Main image</span>
+                } @else {
+                  <button type="button" class="link-button small" [disabled]="!!actions.busy()" (click)="makeDefault(img)">Make main image</button>
+                }
+                <span class="badge">{{ img.source }}</span>
+              </div>
+              @if (e) {
+                <div class="field">
+                  <label [for]="'img-alt-' + img.id">Alt text</label>
+                  <input [id]="'img-alt-' + img.id" class="input" maxlength="200" [ngModel]="e.alt" (ngModelChange)="setImage(img.id, { alt: $event })" />
+                </div>
+                <div class="form-grid form-grid--2">
+                  <div class="field">
+                    <label [for]="'img-color-' + img.id">Color</label>
+                    <select [id]="'img-color-' + img.id" class="select" [ngModel]="e.colorName" (ngModelChange)="setImage(img.id, { colorName: $event })">
+                      <option value="">All colors</option>
+                      @for (c of colorNames(); track c) {
+                        <option [value]="c">{{ c }}</option>
+                      }
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label [for]="'img-view-' + img.id">View</label>
+                    <select [id]="'img-view-' + img.id" class="select" [ngModel]="e.view" (ngModelChange)="setImage(img.id, { view: $event })">
+                      <option value="front">Front</option>
+                      <option value="back">Back</option>
+                      <option value="other">Other</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label [for]="'img-order-' + img.id">Order</label>
+                    <input [id]="'img-order-' + img.id" class="input" type="number" min="0" [ngModel]="e.displayOrder" (ngModelChange)="setImage(img.id, { displayOrder: $event })" />
+                  </div>
+                </div>
+                <label class="checkbox"><input type="checkbox" [ngModel]="e.isHidden" (ngModelChange)="setImage(img.id, { isHidden: $event })" /> Hide from store</label>
+                <button type="button" class="btn btn--secondary btn--small" [disabled]="!!actions.busy()" (click)="saveImage(img)">Save image</button>
+              }
+            </div>
+          } @empty {
+            <p class="muted">No images.</p>
+          }
+        </div>
+
+        <details>
+          <summary>Add an image</summary>
+          <form [formGroup]="newImage" (ngSubmit)="addImage()" novalidate>
+            <div class="field">
+              <label for="new-img-src">Image address</label>
+              <input id="new-img-src" class="input" formControlName="src" placeholder="https://… or /assets/…" [attr.aria-invalid]="newImage.controls.src.invalid && newImage.controls.src.touched" />
+              <span class="hint">An https:// URL, or a file you placed in the storefront's public/assets folder.</span>
+              @if (newImage.controls.src.invalid && newImage.controls.src.touched) {
+                <span class="field-error">Enter an https:// address or an /assets/ path.</span>
+              }
+            </div>
+            <div class="form-grid form-grid--3">
+              <div class="field"><label for="new-img-alt">Alt text</label><input id="new-img-alt" class="input" formControlName="alt" /></div>
+              <div class="field">
+                <label for="new-img-view">View</label>
+                <select id="new-img-view" class="select" formControlName="view">
+                  <option value="front">Front</option>
+                  <option value="back">Back</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="new-img-color">Color</label>
+                <select id="new-img-color" class="select" formControlName="colorName">
+                  <option value="">All colors</option>
+                  @for (c of colorNames(); track c) {
+                    <option [value]="c">{{ c }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn btn--secondary btn--small" [disabled]="!!actions.busy()">Add image</button>
+          </form>
+        </details>
+      </section>
+    </div>
+
+    <div>
+      <section class="card">
+        <h2>Printify</h2>
+        <dl class="kv">
+          <dt>Source</dt><dd>{{ p.fulfillmentProvider }}</dd>
+          <dt>Printify product</dt><dd class="mono">{{ p.printifyProductId ?? 'Not linked' }}</dd>
+          <dt>Title in Printify</dt><dd>{{ p.externalTitle ?? '—' }}</dd>
+          <dt>Sync status</dt><dd><span [class]="badgeClass(p.syncStatus)">{{ label(p.syncStatus) }}</span></dd>
+          <dt>Last synced</dt><dd>{{ when(p.lastSyncedAt) }}</dd>
+        </dl>
+        @if (p.syncError) {
+          <p class="field-error">{{ p.syncError }}</p>
+        }
+        @if (p.printifyProductId) {
+          <button type="button" class="btn btn--secondary btn--small" [disabled]="!!actions.busy()" (click)="sync()">Refresh from Printify</button>
+        } @else {
+          <p class="small muted">Link this product to a Printify product from the <a routerLink="/admin/products">Products</a> page.</p>
+        }
+      </section>
+
+      <section class="card">
+        <div class="card__head">
+          <h2>Store preview</h2>
+          <span class="spacer"></span>
+          @if (!previewOpen()) {
+            <button type="button" class="btn btn--secondary btn--small" (click)="previewOpen.set(true)">Show</button>
+          } @else {
+            <button type="button" class="btn btn--ghost btn--small" (click)="preview.reload()">Refresh</button>
+          }
+        </div>
+        @if (preview.error(); as err) {
+          <p class="small">{{ errorText(err) }}</p>
+        }
+        @if (preview.hasValue()) {
+          @let pv = preview.value();
+          @if (pv.imageUrl) {
+            <div class="media-frame"><img [src]="pv.imageUrl" [alt]="pv.imageAlt" /></div>
+          }
+          <h3>{{ pv.name }}</h3>
+          <p>
+            <strong>{{ pv.priceFromCents === pv.priceToCents ? money(pv.priceFromCents) : 'From ' + money(pv.priceFromCents) }}</strong>
+          </p>
+          <p class="small">{{ pv.manufacturer }} {{ pv.garmentModel }} · {{ pv.garmentType }}</p>
+          <div class="row" aria-label="Colors">
+            @for (c of pv.colors; track c.name) {
+              <span class="swatch" [style.background]="c.hex ?? '#ccc'" [title]="c.name"></span>
+            }
+          </div>
+          <p class="small">Sizes: {{ pv.sizes.join(', ') }}</p>
+          @if (pv.shortDescription) {
+            <p class="small">{{ pv.shortDescription }}</p>
+          }
+          <p class="small muted">Only purchasable variants are shown, the same as customers see.</p>
+        } @else if (preview.isLoading()) {
+          <p class="small" role="status">Loading…</p>
+        }
+      </section>
+    </div>
+  </div>
+} @else if (detail.isLoading()) {
+  <p class="state" role="status">Loading…</p>
+}

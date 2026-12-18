@@ -158,3 +158,26 @@ describe('end-to-end mock purchase', () => {
     expect(await EmailNotification.count({ where: { type: 'shipment', status: 'sent' } })).toBe(2);
   });
 });
+
+describe('admin dashboard date grouping', () => {
+  it('groups the daily trend in the requested time zone and rejects unknown zones', async () => {
+    const server = app();
+    const v = await purchasableVariant('never-forget-classic-tee', 'M', 'Black');
+    const { res, sessionId } = await startCheckout(request(server), [{ variantId: v.id, quantity: 1 }]);
+    expect((await completeMockCheckout(server, sessionId!)).status).toBe(200);
+    // 10:30 PM on Dec 17 in New York is already Dec 18 in UTC.
+    await Order.update({ paidAt: new Date('2026-12-18T03:30:00Z') }, { where: { orderNumber: res.body.orderNumber } });
+
+    const { agent } = await loginAdmin(server);
+    const range = 'from=2026-12-17T05:00:00.000Z&to=2026-12-19T05:00:00.000Z&mode=all';
+    const local = await agent.get(`/api/admin/dashboard?${range}&tz=America/New_York`);
+    expect(local.status).toBe(200);
+    expect(local.body.trend).toEqual([expect.objectContaining({ day: '2026-12-17', orders: 1 })]);
+
+    const utc = await agent.get(`/api/admin/dashboard?${range}`);
+    expect(utc.body.trend).toEqual([expect.objectContaining({ day: '2026-12-18', orders: 1 })]);
+
+    expect((await agent.get(`/api/admin/dashboard?${range}&tz=Not/A_Zone`)).status).toBe(400);
+    expect((await agent.get(`/api/admin/dashboard?${range}&tz=${encodeURIComponent("UTC'; --")}`)).status).toBe(400);
+  });
+});

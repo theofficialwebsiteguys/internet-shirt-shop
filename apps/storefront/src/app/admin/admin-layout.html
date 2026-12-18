@@ -1,0 +1,66 @@
+<div class="admin">
+  <aside class="admin__sidebar">
+    <div class="admin__brand">
+      <span class="admin__store">{{ storeName() }}</span>
+      <span class="admin__label">Admin</span>
+    </div>
+    <nav aria-label="Admin">
+      <ul class="admin__nav">
+        @for (item of nav; track item.path) {
+          <li>
+            <a
+              [routerLink]="item.path"
+              routerLinkActive="is-active"
+              [routerLinkActiveOptions]="{ exact: item.exact }"
+              ariaCurrentWhenActive="page"
+              >{{ item.label }}</a
+            >
+          </li>
+        }
+      </ul>
+    </nav>
+  </aside>
+
+  <div class="admin__main">
+    <header class="admin__topbar">
+      <div class="row">
+        @if (env(); as e) {
+          <span class="badge" [class.badge--dark]="e.env === 'production'" title="API environment">{{ e.env }}</span>
+          <span class="badge" [class.badge--warn]="e.paymentsMode === 'mock'" title="Payments mode">
+            Payments: {{ e.paymentsMode === 'mock' ? 'mock' : 'Stripe' }}
+          </span>
+          <span class="badge" [class.badge--warn]="e.fulfillmentMode === 'mock'" title="Fulfillment mode">
+            Fulfillment: {{ e.fulfillmentMode }}
+          </span>
+        }
+      </div>
+      <div class="spacer"></div>
+      <div class="row">
+        <a class="btn btn--ghost btn--small" href="/" target="_blank" rel="noopener">View store</a>
+        @if (session.user(); as user) {
+          <span class="small muted">{{ user.name }}</span>
+        }
+        <button type="button" class="btn btn--secondary btn--small" (click)="signOut()">Sign out</button>
+      </div>
+    </header>
+
+    @if (pause()?.paused) {
+      <div class="admin__banner" role="status">
+        <strong>Fulfillment is paused.</strong>
+        Paid orders are held and nothing is sent to production.
+        @if (pause()?.reason) {
+          <span>Reason: {{ pause()?.reason }}.</span>
+        }
+        <a routerLink="/admin/integrations">Manage</a>
+      </div>
+    }
+
+    <app-notices />
+
+    <div class="admin__content">
+      <router-outlet />
+    </div>
+  </div>
+</div>
+
+<app-confirm-host />

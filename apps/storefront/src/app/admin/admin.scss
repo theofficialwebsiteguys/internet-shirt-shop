@@ -1,0 +1,468 @@
+// Admin styles. Loaded with the admin layout (ViewEncapsulation.None), so every
+// rule is scoped under `.admin` or uses an `admin-` prefix to avoid touching the
+// storefront.
+
+.admin {
+  display: grid;
+  grid-template-columns: 1fr;
+  min-height: 100dvh;
+  background: #fafaf8;
+}
+
+@media (min-width: 900px) {
+  .admin {
+    grid-template-columns: 220px minmax(0, 1fr);
+  }
+}
+
+.admin__sidebar {
+  background: var(--color-primary);
+  color: var(--color-primary-contrast);
+  padding: var(--space-4);
+}
+
+@media (min-width: 900px) {
+  .admin__sidebar {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+  }
+}
+
+.admin__brand {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: var(--space-4);
+}
+
+.admin__store {
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: var(--font-size-sm);
+}
+
+.admin__label {
+  font-size: var(--font-size-xs);
+  opacity: 0.8;
+}
+
+.admin__nav {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+}
+
+@media (min-width: 900px) {
+  .admin__nav {
+    flex-direction: column;
+  }
+}
+
+.admin__nav a {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  color: var(--color-primary-contrast);
+  text-decoration: none;
+  white-space: nowrap;
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+}
+
+.admin__nav a:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--color-primary-contrast);
+}
+
+.admin__nav a.is-active {
+  background: var(--color-primary-contrast);
+  color: var(--color-primary);
+}
+
+.admin__nav a:focus-visible {
+  outline-color: var(--color-primary-contrast);
+}
+
+.admin__main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin__topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-background);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.admin__banner {
+  padding: var(--space-3) var(--space-5);
+  background: var(--color-warning-surface);
+  border-bottom: 1px solid #ead49b;
+  font-size: var(--font-size-sm);
+}
+
+.admin__banner a {
+  margin-left: var(--space-2);
+}
+
+.admin-notices {
+  padding: 0 var(--space-5);
+}
+
+.admin-notices .notice {
+  margin: var(--space-3) 0 0;
+}
+
+.admin__content {
+  padding: var(--space-5);
+  max-width: 1400px;
+  width: 100%;
+}
+
+// ---- Page structure -----------------------------------------------------------------
+
+.admin h1 {
+  font-size: var(--font-size-xl);
+  margin-bottom: var(--space-2);
+}
+
+.admin h2 {
+  font-size: var(--font-size-md);
+  margin-bottom: var(--space-3);
+}
+
+.admin h3 {
+  font-size: var(--font-size-base);
+}
+
+.admin-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+
+.admin-head h1 {
+  margin: 0;
+}
+
+.admin-head .spacer {
+  flex: 1;
+}
+
+.card {
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+.card > h2:first-child,
+.card__head h2 {
+  margin-top: 0;
+}
+
+.card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.card__head h2 {
+  margin-bottom: 0;
+}
+
+.card__head .spacer {
+  flex: 1;
+}
+
+.columns {
+  display: grid;
+  gap: 0 var(--space-5);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 1100px) {
+  .columns {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  .columns--even {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.toolbar .field {
+  margin-bottom: 0;
+  min-width: 150px;
+}
+
+.toolbar .field--grow {
+  flex: 1;
+  min-width: 220px;
+}
+
+// ---- Metrics ------------------------------------------------------------------------
+
+.metrics {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  margin-bottom: var(--space-5);
+}
+
+.metric {
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-3) var(--space-4);
+}
+
+.metric__label {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+}
+
+.metric__value {
+  display: block;
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  margin-top: var(--space-1);
+}
+
+.metric__note {
+  display: block;
+  font-size: var(--font-size-xs);
+  color: var(--color-muted);
+  margin-top: var(--space-1);
+}
+
+a.metric {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.metric:hover {
+  border-color: var(--color-primary);
+}
+
+.metric--alert {
+  border-color: #e7b9b5;
+  background: var(--color-error-surface);
+}
+
+// ---- Key/value lists ---------------------------------------------------------------
+
+.kv {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+  font-size: var(--font-size-sm);
+}
+
+.kv dt {
+  color: var(--color-muted);
+}
+
+.kv dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+// ---- Tables -------------------------------------------------------------------------
+
+.admin .table-wrap {
+  background: var(--color-background);
+  margin-bottom: var(--space-4);
+}
+
+.admin .table td.thumb {
+  width: 56px;
+}
+
+.admin .table td.thumb img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+  background: var(--color-surface);
+}
+
+.admin .table input.input,
+.admin .table select.select {
+  min-height: 34px;
+  padding: var(--space-1) var(--space-2);
+}
+
+.admin .table input.input--price {
+  width: 90px;
+}
+
+.admin .table tr.is-muted td {
+  color: var(--color-muted);
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+// ---- Tabs ---------------------------------------------------------------------------
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+  margin-bottom: var(--space-5);
+}
+
+.tabs a {
+  padding: var(--space-2) var(--space-3);
+  text-decoration: none;
+  color: var(--color-muted);
+  font-weight: 700;
+  font-size: var(--font-size-sm);
+  border-bottom: 3px solid transparent;
+  margin-bottom: -1px;
+}
+
+.tabs a.is-active {
+  color: var(--color-primary);
+  border-bottom-color: var(--color-primary);
+}
+
+// ---- Misc ---------------------------------------------------------------------------
+
+.pre-line {
+  white-space: pre-line;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--font-size-xs);
+  overflow-wrap: anywhere;
+}
+
+.admin details > summary {
+  cursor: pointer;
+  font-weight: 700;
+  padding: var(--space-2) 0;
+}
+
+.image-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.image-tile {
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  background: var(--color-background);
+}
+
+.image-tile img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+  background: var(--color-surface);
+  margin-bottom: var(--space-2);
+}
+
+.image-tile.is-hidden img {
+  opacity: 0.4;
+}
+
+.textarea--tall {
+  min-height: 420px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--font-size-sm);
+}
+
+.admin-login {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  background: var(--color-surface);
+  padding: var(--space-4);
+}
+
+.admin-login__card {
+  width: min(420px, 100%);
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  padding: var(--space-6);
+}
+
+.checklist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.checklist li {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+}
+
+.checklist li:last-child {
+  border-bottom: 0;
+}
+
+.bar {
+  display: block;
+  height: 8px;
+  background: var(--color-primary);
+  border-radius: var(--radius-sm);
+  min-width: 2px;
+}
+
+// Angular drops whitespace-only text between elements, so a badge written on the line
+// after a link or another badge would touch it.
+.admin .table td > :is(a, .badge) + .badge {
+  margin-left: 0.4em;
+}
+
+// A text-heavy first column (such as an email subject) that should not be squeezed.
+.admin .table .col-wide {
+  min-width: 14rem;
+}
+
+.admin .stack--tight > * + * {
+  margin-top: 0.3rem;
+}

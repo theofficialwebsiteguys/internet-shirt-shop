@@ -41,6 +41,16 @@ npm run dev:web               # http://localhost:4200
 The storefront dev server proxies `/api` and `/sitemap.xml` to the API, so the browser stays on one
 origin. In production the SSR server does the same when `API_PROXY_TARGET` is set.
 
+## Admin
+
+The store is run from `/admin` (sign in at `/admin/login` with the account from
+`npm run admin:create`). It covers orders (approving production, refunds, cancelling fulfillment,
+shipping address and notes), products and Printify imports, collections, customers, sales and
+attribution reports, settings and policies, and integrations (launch checklist, connection tests,
+webhooks, pausing fulfillment, failed jobs). Refunds, cancellations, sending orders to production
+and resuming fulfillment always ask for confirmation; for live orders the order number must be
+typed. The admin is client-rendered only and marked `noindex`.
+
 ## Useful scripts
 
 | Command                   | What it does                                        |
@@ -82,11 +92,14 @@ Then wire the two together:
 
 | Where | Setting | Value |
 | ----- | ------- | ----- |
-| `src/index.html` | `<meta name="iss-api-origin">` | `https://api.example.com` |
-| `public/.htaccess` | CSP `connect-src` | must include the API origin |
-| Heroku config | `APP_URL` | `https://example.com` |
-| Heroku config | `API_URL` | `https://api.example.com` |
-| Heroku config | `CORS_ALLOWED_ORIGINS` | `https://example.com` |
+| `src/index.static.html` | `<meta name="iss-api-origin">` | `https://api.internetshirtshop.com` |
+| `public/.htaccess` | CSP `connect-src` | `https://api.internetshirtshop.com` |
+| Heroku config | `APP_URL` | `https://internetshirtshop.com` |
+| Heroku config | `API_URL` | `https://api.internetshirtshop.com` |
+| Heroku config | `CORS_ALLOWED_ORIGINS` | `https://www.internetshirtshop.com` (`APP_URL` is always allowed) |
+
+Only the static build uses `src/index.static.html`; `src/index.html` keeps the meta tag empty so
+local development and the SSR server stay same-origin.
 
 Keep the two on **subdomains of one domain**. Admin sessions use a `sameSite=lax` cookie, which
 browsers drop across unrelated sites (`*.herokuapp.com` and your domain count as unrelated), but
@@ -110,6 +123,9 @@ server answers `400 Bad Request` to every request. This does not apply to the st
 
 ## Known gaps
 
-- There is no admin web UI yet. Admin functions are available on the `/api/admin/*` endpoints.
+- The sample catalogue's mockup images (`/assets/products/mock/...`) do not exist, so sample
+  products show broken images locally. Imported Printify products use Printify's mockup URLs.
+- The launch checklist refers to `docs/STRIPE_SETUP.md` and `docs/PRINTIFY_SETUP.md`, which have
+  not been written.
 - `npm run dev`, `npm run mockups:generate` and `npm run test:e2e` reference `scripts/dev.mjs`,
   `scripts/generate-mock-mockups.mjs` and `e2e/playwright.config.ts`, which do not exist yet.

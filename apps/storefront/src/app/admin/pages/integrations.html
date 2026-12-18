@@ -1,0 +1,300 @@
+<div class="admin-head">
+  <h1>Integrations</h1>
+  <span class="spacer"></span>
+  <button type="button" class="btn btn--secondary btn--small" (click)="refreshAll()">Refresh</button>
+</div>
+
+@if (integrations.error(); as err) {
+  <div class="notice notice--error" role="alert"><p>{{ errorText(err) }}</p></div>
+}
+
+<!-- Launch checklist -->
+@if (checks(); as c) {
+  <section class="card">
+    <div class="card__head">
+      <h2>Launch checklist</h2>
+      @if (c.complete) {
+        <span class="badge badge--ok">Ready</span>
+      } @else {
+        <span class="badge badge--warn">{{ remaining() }} to go</span>
+      }
+    </div>
+    <ul class="checklist">
+      @for (item of c.items; track item.key) {
+        <li>
+          <span><span [class]="badgeClass(item.status)">{{ label(item.status) }}</span></span>
+          <span>
+            <strong>{{ item.label }}</strong>
+            @if (item.status !== 'ok') {
+              <div class="muted">{{ item.detail }}</div>
+            }
+          </span>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (i(); as s) {
+  @if (s.configWarnings.length) {
+    <div class="notice notice--warning">
+      <p><strong>Configuration warnings</strong></p>
+      <ul>
+        @for (w of s.configWarnings; track w) {
+          <li>{{ w }}</li>
+        }
+      </ul>
+    </div>
+  }
+
+  <!-- Fulfillment control -->
+  <section class="card">
+    <div class="card__head">
+      <h2>Fulfillment</h2>
+      <span class="badge" [class.badge--warn]="s.fulfillment.mode === 'mock'">{{ s.fulfillment.mode }} mode</span>
+      @if (s.fulfillment.pause.paused) {
+        <span class="badge badge--error">Paused</span>
+      } @else {
+        <span class="badge badge--ok">Running</span>
+      }
+    </div>
+    <dl class="kv">
+      <dt>Mode</dt>
+      <dd>
+        @switch (s.fulfillment.mode) {
+          @case ('mock') { Simulated. Nothing is sent to Printify. }
+          @case ('manual') { Orders are created in Printify on hold; you approve each one for production. }
+          @case ('automatic') { Paid orders go straight into production at Printify. }
+        }
+        <div class="small muted">Set with <code>FULFILLMENT_MODE</code> on the server.</div>
+      </dd>
+      @if (s.fulfillment.pause.paused) {
+        <dt>Paused by</dt>
+        <dd>
+          @if (s.fulfillment.pause.byEnvironment) {
+            Server setting <code>FULFILLMENT_PAUSED=true</code> (change it on Heroku to resume).
+          }
+          @if (s.fulfillment.pause.byAdmin) {
+            Admin pause{{ s.fulfillment.pause.reason ? ': ' + s.fulfillment.pause.reason : '' }}.
+          }
+        </dd>
+      }
+      <dt>Stripe test orders</dt>
+      <dd>{{ s.fulfillment.allowTestPayments ? 'Sent to the real provider (FULFILLMENT_ALLOW_TEST_PAYMENTS=true)' : 'Never sent to the real provider' }}</dd>
+    </dl>
+
+    <div class="row" style="margin-top: var(--space-4)">
+      @if (!s.fulfillment.pause.byAdmin) {
+        <div class="field" style="margin: 0">
+          <label for="pause-reason" class="visually-hidden">Reason for pausing</label>
+          <input id="pause-reason" class="input" placeholder="Reason (optional)" maxlength="300" [ngModel]="pauseReason()" (ngModelChange)="pauseReason.set($event)" />
+        </div>
+        <button type="button" class="btn btn--secondary" [disabled]="!!actions.busy()" (click)="pause()">Pause fulfillment</button>
+      } @else {
+        <button type="button" class="btn" [disabled]="!!actions.busy()" (click)="resume()">Resume fulfillment</button>
+      }
+      @if (!s.fulfillment.pause.paused) {
+        <button type="button" class="btn btn--secondary" [disabled]="!!actions.busy()" (click)="releaseHeld()">Release held orders</button>
+      }
+    </div>
+  </section>
+
+  <div class="columns columns--even">
+    <!-- Payments -->
+    <section class="card">
+      <div class="card__head">
+        <h2>Stripe payments</h2>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn--ghost btn--small" [disabled]="!!actions.busy()" (click)="diagnose('stripe')">Test connection</button>
+      </div>
+      <dl class="kv">
+        <dt>Mode</dt>
+        <dd>
+          @if (s.payments.mode === 'mock') {
+            <span class="badge badge--warn">Mock</span> No real payments.
+          } @else {
+            <span [class]="s.payments.stripeKeyMode === 'live' ? 'badge badge--dark' : 'badge badge--warn'">Stripe {{ s.payments.stripeKeyMode }}</span>
+          }
+        </dd>
+        <dt>Checkout</dt>
+        <dd>{{ s.payments.checkoutAvailable ? 'Open' : 'Closed: ' + (s.payments.checkoutUnavailableReason ?? '') }}</dd>
+        <dt>Live checkout switch</dt><dd>{{ s.payments.liveCheckoutEnabled ? 'On' : 'Off' }}</dd>
+        <dt>Stripe Tax</dt><dd>{{ s.payments.stripeTaxEnabled ? 'On' : 'Off' }}</dd>
+        <dt>Webhook secret</dt><dd>{{ s.payments.webhookSecretConfigured ? 'Set' : 'Missing' }}</dd>
+        <dt>Webhook address</dt>
+        <dd>
+          <span class="mono">{{ s.payments.webhookUrl }}</span>&ngsp;
+          <button type="button" class="link-button small" (click)="copy(s.payments.webhookUrl)">Copy</button>
+        </dd>
+        <dt>Last webhook</dt>
+        <dd>
+          @if (s.payments.lastWebhook; as w) {
+            {{ w.eventType }} · {{ when(w.receivedAt) }} · <span [class]="badgeClass(w.status)">{{ label(w.status) }}</span>
+          } @else {
+            None received yet
+          }
+        </dd>
+      </dl>
+      @if (diagnostics()['stripe']; as d) {
+        <div class="notice" [class.notice--success]="d.ok" [class.notice--error]="!d.ok" role="status"><p>{{ d.detail }}</p></div>
+      }
+    </section>
+
+    <!-- Printify -->
+    <section class="card">
+      <div class="card__head">
+        <h2>Printify</h2>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn--ghost btn--small" [disabled]="!!actions.busy()" (click)="diagnose('printify')">Test connection</button>
+      </div>
+      <dl class="kv">
+        <dt>API token</dt><dd>{{ s.printify.tokenConfigured ? 'Set' : 'Not set (using sample catalog)' }}</dd>
+        <dt>Shop</dt>
+        <dd>
+          {{ s.printify.shopIdFromEnvironment ?? s.printify.shopIdFromSettings ?? 'Not chosen' }}
+          @if (!s.printify.shopIdFromEnvironment && s.printify.tokenConfigured) {
+            <div class="small muted">Choose a shop on the <a routerLink="/admin/products">Products</a> page.</div>
+          }
+        </dd>
+        <dt>Webhook secret</dt><dd>{{ s.printify.webhookSecretConfigured ? 'Set' : 'Missing' }}</dd>
+        <dt>Webhook address</dt>
+        <dd>
+          <span class="mono">{{ s.printify.webhookUrl }}</span>
+        </dd>
+        <dt>Last webhook</dt>
+        <dd>
+          @if (s.printify.lastWebhook; as w) {
+            {{ w.eventType }} · {{ when(w.receivedAt) }} · <span [class]="badgeClass(w.status)">{{ label(w.status) }}</span>
+          } @else {
+            None received yet
+          }
+        </dd>
+        <dt>Catalog refresh</dt>
+        <dd>
+          {{ s.catalogSync.lastSuccessAt ? 'Last refreshed ' + when(s.catalogSync.lastSuccessAt) : 'Not refreshed yet' }}
+          @if (s.catalogSync.scheduled) {
+            · every {{ s.catalogSync.intervalMinutes }} min
+          } @else {
+            · not scheduled
+          }
+          @if (s.catalogSync.lastError) {
+            <div class="field-error">{{ s.catalogSync.lastError }}</div>
+          }
+        </dd>
+      </dl>
+      @if (diagnostics()['printify']; as d) {
+        <div class="notice" [class.notice--success]="d.ok" [class.notice--error]="!d.ok" role="status"><p>{{ d.detail }}</p></div>
+      }
+      <div class="row">
+        @if (s.printify.tokenConfigured) {
+          <button type="button" class="btn btn--secondary btn--small" [disabled]="!!actions.busy()" (click)="registerPrintifyWebhooks()">Register webhooks</button>
+        }
+        <button type="button" class="btn btn--ghost btn--small" [disabled]="!!actions.busy()" (click)="syncCatalog()">Refresh catalog now</button>
+      </div>
+    </section>
+
+    <!-- Email -->
+    <section class="card">
+      <div class="card__head">
+        <h2>Email</h2>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn--ghost btn--small" [disabled]="!!actions.busy()" (click)="diagnose('email')">Test connection</button>
+      </div>
+      <dl class="kv">
+        <dt>Provider</dt><dd>{{ s.email.provider }} <span class="small muted">({{ s.email.activeTransport }})</span></dd>
+        <dt>Sends from</dt><dd>{{ s.email.from }}</dd>
+        <dt>Owner alerts</dt><dd>{{ s.email.ownerAlertEmailConfigured ? 'Set' : 'Not set (OWNER_ALERT_EMAIL)' }}</dd>
+        <dt>Last sent</dt><dd>{{ s.email.lastSent ? label(s.email.lastSent.type) + ' · ' + when(s.email.lastSent.sentAt) : 'Nothing yet' }}</dd>
+        <dt>Failed</dt><dd>{{ s.email.failedCount }}</dd>
+      </dl>
+      @if (diagnostics()['email']; as d) {
+        <div class="notice" [class.notice--success]="d.ok" [class.notice--error]="!d.ok" role="status"><p>{{ d.detail }}</p></div>
+      }
+    </section>
+
+    <!-- Jobs -->
+    <section class="card">
+      <h2>Background jobs</h2>
+      <dl class="kv">
+        <dt>Processing</dt><dd>{{ s.jobs.processingEnabled ? 'On' : 'Off in this process' }}</dd>
+        <dt>Waiting</dt><dd>{{ s.jobs.pending }} ({{ s.jobs.due }} due now)</dd>
+        <dt>Running</dt><dd>{{ s.jobs.running }}</dd>
+        <dt>Failed</dt><dd>{{ s.jobs.dead }}</dd>
+        @if (s.jobs.oldestDueSeconds !== null && s.jobs.oldestDueSeconds > 120) {
+          <dt>Oldest due</dt><dd class="field-error">{{ s.jobs.oldestDueSeconds }} seconds: is the worker running?</dd>
+        }
+        <dt>Failed webhooks (7 days)</dt><dd>{{ s.webhooks.failedLast7Days }}</dd>
+      </dl>
+    </section>
+  </div>
+
+  @if (s.recentErrors.length) {
+    <section class="card">
+      <h2>Recent problems</h2>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>When</th><th>Where</th><th>Message</th></tr></thead>
+          <tbody>
+            @for (e of s.recentErrors; track $index) {
+              <tr>
+                <td class="nowrap small">{{ when(e.at) }}</td>
+                <td class="small">{{ e.source }}</td>
+                <td class="small">{{ e.message }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  }
+}
+
+<!-- Failed jobs -->
+@if (deadJobs.hasValue() && deadJobs.value().length) {
+  <section class="card">
+    <h2>Failed jobs</h2>
+    <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Job</th><th class="num">Attempts</th><th>Failed</th><th>Error</th><th></th></tr></thead>
+        <tbody>
+          @for (j of deadJobs.value(); track j.id) {
+            <tr>
+              <td class="small">{{ j.type }}</td>
+              <td class="num">{{ j.attempts }}/{{ j.maxAttempts }}</td>
+              <td class="nowrap small">{{ when(j.updatedAt) }}</td>
+              <td class="small">{{ j.lastError ?? '' }}</td>
+              <td><button type="button" class="btn btn--ghost btn--small" [disabled]="!!actions.busy()" (click)="retryJob(j)">Retry</button></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+}
+
+<!-- Webhook log -->
+@if (webhooks.hasValue()) {
+  <section class="card">
+    <details>
+      <summary>Webhook log ({{ webhooks.value().total }})</summary>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th>Received</th><th>From</th><th>Event</th><th>Status</th><th>Error</th></tr></thead>
+          <tbody>
+            @for (w of webhooks.value().items; track w.id) {
+              <tr>
+                <td class="nowrap small">{{ when(w.receivedAt) }}</td>
+                <td class="small">{{ w.provider }}@if (w.livemode === false) { <span class="badge badge--warn">Test</span> }</td>
+                <td class="small">{{ w.eventType }}</td>
+                <td><span [class]="badgeClass(w.status)">{{ label(w.status) }}</span></td>
+                <td class="small">{{ w.error ?? '' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5" class="muted">No webhooks received yet.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+}

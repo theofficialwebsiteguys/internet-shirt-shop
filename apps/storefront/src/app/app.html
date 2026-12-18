@@ -1,9 +1,15 @@
-<a class="skip-link" href="#main">Skip to main content</a>
+@if (isAdmin()) {
+  <main id="main" tabindex="-1">
+    <router-outlet />
+  </main>
+} @else {
+  <a class="skip-link" href="#main">Skip to main content</a>
 
-<app-site-header />
+  <app-site-header />
 
-<main id="main" tabindex="-1">
-  <router-outlet />
-</main>
+  <main id="main" tabindex="-1">
+    <router-outlet />
+  </main>
 
-<app-site-footer />
+  <app-site-footer />
+}

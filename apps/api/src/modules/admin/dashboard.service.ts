@@ -18,6 +18,8 @@ export interface DashboardRange {
   from: Date;
   to: Date;
   mode: OrderMode | 'all';
+  /** IANA time zone the daily trend is grouped in (the store owner's). Defaults to UTC. */
+  timeZone?: string;
 }
 
 export function defaultMode(): OrderMode {
@@ -81,10 +83,10 @@ export async function getDashboard(range: DashboardRange) {
   const estimatedContribution = netSales - n('blended_production') - n('blended_shipping') - n('fulfillment_tax') - n('processing_fees');
 
   const trend = await sequelize.query<{ day: string; orders: string; revenue: string }>(
-    `SELECT to_char(date_trunc('day', o.paid_at), 'YYYY-MM-DD') AS day, COUNT(*) AS orders,
+    `SELECT to_char(date_trunc('day', o.paid_at AT TIME ZONE :tz), 'YYYY-MM-DD') AS day, COUNT(*) AS orders,
             SUM(o.subtotal_cents - o.discount_cents + o.shipping_cents) AS revenue
        FROM orders o WHERE ${where} GROUP BY 1 ORDER BY 1`,
-    { type: QueryTypes.SELECT, replacements: r },
+    { type: QueryTypes.SELECT, replacements: { ...r, tz: range.timeZone ?? 'UTC' } },
   );
 
   const breakdown = (column: string) =>

@@ -21,6 +21,10 @@ export const serverRoutes: ServerRoute[] = [
   { path: 'track', renderMode: RenderMode.Client },
   { path: 'track/:token', renderMode: RenderMode.Client },
 
+  // Admin: never server-rendered. It needs the session cookie and is noindex.
+  { path: 'admin', renderMode: RenderMode.Client },
+  { path: 'admin/**', renderMode: RenderMode.Client },
+
   // Public and indexable: rendered on the server for crawlers and first paint.
   { path: '', renderMode: RenderMode.Server },
   { path: 'shop', renderMode: RenderMode.Server },

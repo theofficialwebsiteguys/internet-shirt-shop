@@ -80,6 +80,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/policy/policy').then((m) => m.Policy),
     data: { keys: ['terms'], heading: 'Terms of service' },
   },
+  // Owner admin. Client-rendered, behind a session; see admin/admin.routes.ts.
+  {
+    path: 'admin',
+    loadChildren: () => import('./admin/admin.routes').then((m) => m.ADMIN_ROUTES),
+  },
   {
     path: '**',
     loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound),

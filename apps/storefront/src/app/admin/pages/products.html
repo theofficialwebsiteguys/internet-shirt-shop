@@ -1,0 +1,198 @@
+<div class="admin-head">
+  <h1>Products</h1>
+  <span class="spacer"></span>
+  <button type="button" class="btn btn--secondary btn--small" [disabled]="!!actions.busy()" (click)="syncAll()">Refresh all from Printify</button>
+  <button type="button" class="btn btn--ghost btn--small" (click)="products.reload()">Reload</button>
+</div>
+
+@if (products.error(); as err) {
+  <div class="notice notice--error" role="alert"><p>{{ errorText(err) }}</p></div>
+}
+
+@if (products.hasValue()) {
+  @if (productList().length) {
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th></th>
+            <th>Product</th>
+            <th>Status</th>
+            <th>Collection</th>
+            <th class="num">Variants</th>
+            <th class="num">Price</th>
+            <th class="num">Margin</th>
+            <th>Printify</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of productList(); track p.id) {
+            <tr>
+              <td class="thumb">
+                @if (p.imageUrl) {
+                  <img [src]="p.imageUrl" alt="" loading="lazy" />
+                }
+              </td>
+              <td>
+                <a [routerLink]="['/admin/products', p.id]">{{ p.name }}</a>
+                <div class="small muted">/products/{{ p.slug }}</div>
+                <div class="row">
+                  @if (p.isFeatured) {
+                    <span class="badge">Featured</span>
+                  }
+                  @if (p.isMock) {
+                    <span class="badge badge--warn">Sample data</span>
+                  }
+                  @if (p.needsPriceReview) {
+                    <span class="badge badge--error">Price review</span>
+                  }
+                </div>
+              </td>
+              <td><span [class]="badgeClass(p.status)">{{ label(p.status) }}</span></td>
+              <td>{{ p.collection?.name ?? '—' }}</td>
+              <td class="num">
+                {{ p.purchasableCount }} / {{ p.variantCount }}
+                @if (p.unavailableCount) {
+                  <div class="small muted">{{ p.unavailableCount }} unavailable</div>
+                }
+              </td>
+              <td class="num">{{ range(p.priceRangeCents) }}</td>
+              <td class="num">{{ range(p.marginRangeCents) }}</td>
+              <td>
+                <span [class]="badgeClass(p.syncStatus)">{{ label(p.syncStatus) }}</span>
+                <div class="small muted">{{ when(p.lastSyncedAt) }}</div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="small muted">Variants shows purchasable / total. Margin is price minus Printify's production cost, before shipping and Stripe fees.</p>
+  } @else {
+    <p class="state">No products yet. Import one from Printify below.</p>
+  }
+} @else if (products.isLoading()) {
+  <p class="state" role="status">Loading…</p>
+}
+
+<section class="card">
+  <div class="card__head">
+    <h2>Import from Printify</h2>
+  </div>
+
+  @if (shops.error(); as err) {
+    <div class="notice notice--error" role="alert"><p>{{ errorText(err) }}</p></div>
+  }
+
+  @if (shopInfo(); as info) {
+    @if (info.isMock) {
+      <div class="notice notice--warning">
+        <p>
+          No Printify token is configured, so this list shows the built-in <strong>sample catalog</strong>. Set
+          <code>PRINTIFY_API_TOKEN</code> and <code>PRINTIFY_SHOP_ID</code> on the API to see your real Printify products.
+        </p>
+      </div>
+    }
+
+    @if (!info.isMock && !info.configuredShopId) {
+      <div class="toolbar">
+        <div class="field">
+          <label for="printify-shop">Printify shop</label>
+          <select id="printify-shop" class="select" [ngModel]="selectedShop()" (ngModelChange)="selectedShop.set($event)">
+            <option value="">Choose a shop</option>
+            @for (s of info.shops; track s.id) {
+              <option [value]="s.id">{{ s.title }} ({{ s.id }})</option>
+            }
+          </select>
+        </div>
+        <button type="button" class="btn btn--small" [disabled]="!selectedShop() || !!actions.busy()" (click)="saveShop()">Use this shop</button>
+      </div>
+    } @else if (info.configuredShopId) {
+      <p class="small muted">Connected shop: {{ info.configuredShopId }}</p>
+    }
+
+    <p class="small">
+      Create and design products in Printify first; the store never creates Printify products or uploads artwork. Importing
+      reads a product and makes (or updates) a <strong>draft</strong> here. Nothing is published until you publish it.
+    </p>
+
+    @if (printifyPage() === null) {
+      <button type="button" class="btn btn--secondary btn--small" (click)="printifyPage.set(1)">Show Printify products</button>
+    }
+  }
+
+  @if (printify.error(); as err) {
+    <div class="notice notice--error" role="alert"><p>{{ errorText(err) }}</p></div>
+  }
+
+  @if (printify.hasValue()) {
+    @let list = printify.value();
+    @if (list.items.length) {
+      <div class="table-wrap">
+        <table class="table">
+          <thead>
+            <tr><th></th><th>Printify product</th><th class="num">Variants</th><th class="num">Cost</th><th>In this store</th></tr>
+          </thead>
+          <tbody>
+            @for (item of list.items; track item.id) {
+              <tr>
+                <td class="thumb">
+                  @if (item.imageUrl) {
+                    <img [src]="item.imageUrl" alt="" loading="lazy" />
+                  }
+                </td>
+                <td>
+                  {{ item.title }}
+                  <div class="small muted mono">{{ item.id }}</div>
+                  <div class="small muted">{{ item.colorCount }} colors · {{ item.sizeCount }} sizes</div>
+                </td>
+                <td class="num">{{ item.enabledVariantCount }}</td>
+                <td class="num">{{ range(item.costRangeCents) }}</td>
+                <td>
+                  @if (item.importedProductId) {
+                    <a [routerLink]="['/admin/products', item.importedProductId]">Imported: edit</a>
+                  } @else {
+                    <div class="stack">
+                      <div class="field">
+                        <label [for]="'target-' + item.id">Link to existing product</label>
+                        <select [id]="'target-' + item.id" class="select" [ngModel]="choice(item.id).targetProductId" (ngModelChange)="setChoice(item.id, { targetProductId: $event })">
+                          <option value="">No, create a new draft</option>
+                          @for (p of linkTargets(); track p.id) {
+                            <option [value]="p.id">{{ p.name }} ({{ label(p.status) }}{{ p.isMock ? ', sample data' : '' }})</option>
+                          }
+                        </select>
+                      </div>
+                      @if (!choice(item.id).targetProductId) {
+                        <div class="field">
+                          <label [for]="'collection-' + item.id">Collection</label>
+                          <select [id]="'collection-' + item.id" class="select" [ngModel]="choice(item.id).collectionId" (ngModelChange)="setChoice(item.id, { collectionId: $event })">
+                            <option value="">None</option>
+                            @for (c of collectionList(); track c.id) {
+                              <option [value]="c.id">{{ c.name }}</option>
+                            }
+                          </select>
+                        </div>
+                      }
+                      <button type="button" class="btn btn--small" [disabled]="!!actions.busy()" (click)="importProduct(item.id, item.title)">
+                        {{ choice(item.id).targetProductId ? 'Link' : 'Import as draft' }}
+                      </button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <div class="pager">
+        <button type="button" class="btn btn--secondary btn--small" [disabled]="list.page <= 1" (click)="printifyPage.set(list.page - 1)">Previous</button>
+        <span>Page {{ list.page }} of {{ list.lastPage }} · {{ list.total }} Printify products</span>
+        <button type="button" class="btn btn--secondary btn--small" [disabled]="list.page >= list.lastPage" (click)="printifyPage.set(list.page + 1)">Next</button>
+      </div>
+    } @else {
+      <p class="muted">This Printify shop has no products yet.</p>
+    }
+  } @else if (printify.isLoading()) {
+    <p class="state" role="status">Loading from Printify…</p>
+  }
+</section>

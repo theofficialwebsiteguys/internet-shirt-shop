@@ -6,8 +6,9 @@
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#23342e">
-  <!-- Empty = same-origin (the dev and SSR servers proxy /api). Set to an absolute
-       origin, e.g. https://api.example.com, to point the browser at another host. -->
+  <!-- Empty = same-origin (the dev and SSR servers proxy /api). The static (cPanel) build
+       uses index.static.html instead, which points the browser at the API's own host.
+       Keep the rest of the two files in step. -->
   <meta name="iss-api-origin" content="">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
 </head>
