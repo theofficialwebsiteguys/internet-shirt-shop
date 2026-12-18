@@ -28,6 +28,7 @@
     "build": "npm run build -w @iss/api && npm run build -w storefront",
     "build:api": "npm run build -w @iss/api",
     "build:web": "npm run build -w storefront",
+    "build:web:static": "npm run build:static -w storefront",
     "typecheck": "npm run typecheck -w @iss/api",
     "test": "npm run test -w @iss/api && npm run test -w storefront -- --watch=false",
     "test:api": "npm run test -w @iss/api",

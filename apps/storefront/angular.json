@@ -75,6 +75,12 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "static": {
+              "outputMode": "static",
+              "server": false,
+              "ssr": false,
+              "prerender": false
             }
           },
           "defaultConfiguration": "production"

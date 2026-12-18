@@ -62,13 +62,51 @@ updating the API too:
 - Stripe and the mock gateway redirect to `/checkout/success`, `/checkout/cancel`, `/checkout/mock`
 - Order emails link to `/track/:token`
 
-## Deployment notes
+## Deployment
 
-- The storefront is server-rendered, so it needs a Node process. It cannot be hosted on a
-  static-only host.
-- `security.allowedHosts` in `apps/storefront/angular.json` must list the public hostname, or the
-  SSR server answers `400 Bad Request` to every request.
-- Set `API_PROXY_TARGET` to the API origin so the storefront and API share one origin.
+The storefront can be built two ways. Pick one; both are supported and tested.
+
+### Static storefront (cPanel) + API (Heroku)
+
+The frontend is a plain SPA uploaded to static hosting, and the browser calls the API directly.
+
+```bash
+npm run build:web:static     # -> apps/storefront/dist/storefront/browser
+```
+
+Upload the contents of that folder to `public_html`. It includes an `.htaccess` that routes all
+paths to `index.html` for the Angular router and sets the security headers the SSR server would
+otherwise send.
+
+Then wire the two together:
+
+| Where | Setting | Value |
+| ----- | ------- | ----- |
+| `src/index.html` | `<meta name="iss-api-origin">` | `https://api.example.com` |
+| `public/.htaccess` | CSP `connect-src` | must include the API origin |
+| Heroku config | `APP_URL` | `https://example.com` |
+| Heroku config | `API_URL` | `https://api.example.com` |
+| Heroku config | `CORS_ALLOWED_ORIGINS` | `https://example.com` |
+
+Keep the two on **subdomains of one domain**. Admin sessions use a `sameSite=lax` cookie, which
+browsers drop across unrelated sites (`*.herokuapp.com` and your domain count as unrelated), but
+send happily between `example.com` and `api.example.com`.
+
+Trade-off: no server-side rendering, so crawlers that do not execute JavaScript — including most
+social link preview bots — see an empty shell.
+
+### Server-rendered storefront (Node host)
+
+```bash
+npm run build:web            # -> dist/storefront/{browser,server}
+node apps/storefront/dist/storefront/server/server.mjs
+```
+
+Set `API_PROXY_TARGET` to the API origin and this server proxies `/api` and `/sitemap.xml`, keeping
+the browser same-origin so neither CORS nor the cookie caveat above applies.
+
+`security.allowedHosts` in `apps/storefront/angular.json` must list the public hostname, or the SSR
+server answers `400 Bad Request` to every request. This does not apply to the static build.
 
 ## Known gaps
 
