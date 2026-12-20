@@ -6,7 +6,9 @@
     </p>
     <p class="row">
       <a class="btn btn--large" routerLink="/shop">Shop all shirts</a>
-      <a class="btn btn--secondary btn--large" routerLink="/collections">Browse collections</a>
+      @if (collection.hasValue()) {
+        <a class="btn btn--secondary btn--large" routerLink="/collections">Browse collections</a>
+      }
     </p>
   </div>
 </section>
@@ -50,33 +52,30 @@
   </div>
 </section>
 
-@if (collections.value(); as collections) {
-  @if (collections.length > 0) {
-    <section class="section section--surface">
-      <div class="container">
-        <div class="section-title">
-          <h2>Collections</h2>
-          <a routerLink="/collections">See all collections</a>
-        </div>
-
-        <ul class="collection-strip">
-          @for (collection of collections; track collection.id) {
-            <li>
-              <a class="collection-strip__item" [routerLink]="['/collections', collection.slug]">
-                <div class="media-frame">
-                  @if (collection.featuredImageUrl || collection.artworkUrl; as image) {
-                    <img [src]="image" [alt]="collection.name" loading="lazy" decoding="async" />
-                  }
-                </div>
-                <h3>{{ collection.name }}</h3>
-                <p class="small muted">
-                  {{ collection.productCount }} {{ collection.productCount === 1 ? 'design' : 'designs' }}
-                </p>
-              </a>
-            </li>
-          }
-        </ul>
+@if (collection.hasValue()) {
+  @let featuredCollection = collection.value();
+  <section class="section section--surface">
+    <div class="container">
+      <div class="section-title">
+        <h2>Featured collection</h2>
+        <a routerLink="/collections">See all collections</a>
       </div>
-    </section>
-  }
+
+      <ul class="collection-strip">
+        <li>
+          <a class="collection-strip__item" [routerLink]="['/collections', featuredCollection.slug]">
+            <div class="media-frame">
+              @if (featuredCollection.featuredImageUrl || featuredCollection.artworkUrl; as image) {
+                <img [src]="image" [alt]="featuredCollection.name" loading="lazy" decoding="async" />
+              }
+            </div>
+            <h3>{{ featuredCollection.name }}</h3>
+            <p class="small muted">
+              {{ featuredCollection.productCount }} {{ featuredCollection.productCount === 1 ? 'design' : 'designs' }}
+            </p>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </section>
 }

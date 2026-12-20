@@ -3,12 +3,18 @@
 # Only used by the static build. The SSR server sets its own equivalents in
 # apps/storefront/src/server.ts, so keep the two in step if you change either.
 
-# ---- SPA routing -------------------------------------------------------------
+# ---- HTTPS redirect and SPA routing ------------------------------------------
 # The Angular router owns every path, so anything that is not a real file on
 # disk has to be served index.html rather than a 404.
 <IfModule mod_rewrite.c>
   RewriteEngine On
   RewriteBase /
+
+  # cPanel has no "Force HTTPS Redirect" switch for addon domains, so do it here.
+  # .well-known stays on http for certificate renewal checks.
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 
   # Leave real files and directories alone (JS, CSS, images, .well-known).
   RewriteCond %{REQUEST_FILENAME} -f [OR]

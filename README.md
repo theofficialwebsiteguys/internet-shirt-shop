@@ -84,9 +84,10 @@ The frontend is a plain SPA uploaded to static hosting, and the browser calls th
 npm run build:web:static     # -> apps/storefront/dist/storefront/browser
 ```
 
-Upload the contents of that folder to `public_html`. It includes an `.htaccess` that routes all
-paths to `index.html` for the Angular router and sets the security headers the SSR server would
-otherwise send.
+Upload the contents of that folder to `/internetshirtshop.com` in cPanel. Do not use `public_html`:
+the domain is an addon domain on a shared account, and `public_html` belongs to another site. The
+build includes an `.htaccess` that redirects http to https, routes all paths to `index.html` for the
+Angular router, and sets the security headers the SSR server would otherwise send.
 
 Then wire the two together:
 

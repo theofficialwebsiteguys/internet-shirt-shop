@@ -34,9 +34,11 @@ export class Home {
     id: 'home-featured',
   });
 
-  protected readonly collections = rxResource({
-    stream: () => this.api.collections().pipe(map((all) => all.slice(0, 3))),
-    id: 'home-collections',
+  /** The collection chosen under Admin > Collections > Homepage. "None" keeps collections off this page. */
+  protected readonly collection = rxResource({
+    params: () => this.settings()?.featuredCollectionSlug ?? undefined,
+    stream: ({ params }) => this.api.collection(params),
+    id: 'home-collection',
   });
 
   /** Headline shipping promise, shown only when the store configured one. */

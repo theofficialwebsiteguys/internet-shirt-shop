@@ -14,6 +14,11 @@
   }
 }
 
+.cart__lines {
+  container-type: inline-size;
+  min-width: 0;
+}
+
 .cart__table {
   margin-bottom: var(--space-4);
 }
@@ -25,8 +30,14 @@
 .cart__image img {
   width: 72px;
   height: 72px;
+  // The global max-width: 100% would let a tight table squeeze this column to nothing.
+  max-width: none;
   object-fit: contain;
   background: var(--color-surface);
+}
+
+.cart__each {
+  display: none;
 }
 
 .cart__qty {
@@ -36,6 +47,82 @@
 
 tr.is-unavailable {
   background: var(--color-error-surface);
+}
+
+// Too narrow for six columns: stack each item beside its photo instead.
+@container (max-width: 540px) {
+  .cart__table,
+  .cart__table tbody {
+    display: block;
+  }
+
+  .cart__table thead {
+    display: none;
+  }
+
+  .cart__table tr {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr) auto;
+    grid-template-areas:
+      'image item total'
+      'image price price'
+      'image quantity remove';
+    gap: var(--space-1) var(--space-4);
+    padding: var(--space-4) 0;
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  .cart__table tr:first-child {
+    border-top: 1px solid var(--color-border);
+  }
+
+  .cart__table td {
+    padding: 0;
+    border: 0;
+  }
+
+  .cart__image {
+    grid-area: image;
+  }
+
+  .cart__image img {
+    width: 88px;
+    height: 88px;
+  }
+
+  .cart__item {
+    grid-area: item;
+  }
+
+  .cart__item p {
+    margin: 0;
+  }
+
+  .cart__table .cart__price {
+    grid-area: price;
+    text-align: left;
+    color: var(--color-muted);
+  }
+
+  .cart__each {
+    display: inline;
+  }
+
+  .cart__quantity {
+    grid-area: quantity;
+    margin-top: var(--space-2);
+  }
+
+  .cart__table .cart__total {
+    grid-area: total;
+    font-weight: 700;
+  }
+
+  .cart__remove {
+    grid-area: remove;
+    align-self: center;
+    text-align: right;
+  }
 }
 
 .cart__summary {

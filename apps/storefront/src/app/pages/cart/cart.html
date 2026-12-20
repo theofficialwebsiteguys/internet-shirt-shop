@@ -40,7 +40,7 @@
                       <img [src]="image" [alt]="line.productName || 'Product'" width="72" height="72" loading="lazy" />
                     }
                   </td>
-                  <td>
+                  <td class="cart__item">
                     @if (line.productSlug) {
                       <a [routerLink]="['/products', line.productSlug]">{{ line.productName }}</a>
                     } @else {
@@ -61,8 +61,8 @@
                       <p class="field-error">{{ issue }}</p>
                     }
                   </td>
-                  <td class="num">{{ money(line.unitPriceCents) }}</td>
-                  <td>
+                  <td class="num cart__price">{{ money(line.unitPriceCents) }}<span class="cart__each"> each</span></td>
+                  <td class="cart__quantity">
                     <label class="visually-hidden" [attr.for]="'qty-' + line.variantId">
                       Quantity for {{ line.productName }}
                     </label>
@@ -77,8 +77,8 @@
                       (change)="updateQuantity(line.variantId, $any($event.target).value)"
                     />
                   </td>
-                  <td class="num">{{ money(line.lineTotalCents) }}</td>
-                  <td>
+                  <td class="num cart__total">{{ money(line.lineTotalCents) }}</td>
+                  <td class="cart__remove">
                     <button type="button" class="link-button" (click)="remove(line.variantId)">
                       Remove<span class="visually-hidden"> {{ line.productName }}</span>
                     </button>

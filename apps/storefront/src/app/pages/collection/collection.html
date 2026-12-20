@@ -22,23 +22,18 @@
       </ol>
     </nav>
 
-    <div class="collection-header">
-      @if (item.artworkUrl || item.featuredImageUrl; as image) {
-        <img class="collection-header__art" [src]="image" [alt]="item.name" width="420" height="320" decoding="async" />
+    <div class="page-header">
+      <h1>{{ item.name }}</h1>
+      @if (item.description; as description) {
+        <p>{{ description }}</p>
       }
-      <div class="page-header">
-        <h1>{{ item.name }}</h1>
-        @if (item.description; as description) {
-          <p>{{ description }}</p>
-        }
-        @if (item.marketingLinks.length > 0) {
-          <ul class="marketing-links">
-            @for (link of item.marketingLinks; track link.url) {
-              <li><a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }}</a></li>
-            }
-          </ul>
-        }
-      </div>
+      @if (item.marketingLinks.length > 0) {
+        <ul class="marketing-links">
+          @for (link of item.marketingLinks; track link.url) {
+            <li><a [href]="link.url" target="_blank" rel="noopener noreferrer">{{ link.label }}</a></li>
+          }
+        </ul>
+      }
     </div>
 
     @if (item.products.length === 0) {

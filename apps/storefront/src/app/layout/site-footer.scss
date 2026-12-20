@@ -74,8 +74,8 @@
   margin: 0;
 }
 
-.site-footer__meta .badge + .badge {
-  margin-left: var(--space-2);
+.site-footer__meta .badge {
+  margin: 0 var(--space-2) var(--space-1) 0;
 }
 
 address {
