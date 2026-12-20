@@ -181,3 +181,18 @@ describe('admin dashboard date grouping', () => {
     expect((await agent.get(`/api/admin/dashboard?${range}&tz=${encodeURIComponent("UTC'; --")}`)).status).toBe(400);
   });
 });
+
+describe('admin policies', () => {
+  it('saves one policy page at a time and leaves the others alone', async () => {
+    const server = app();
+    const { agent, csrf } = await loginAdmin(server);
+    const save = (value: unknown) => agent.patch('/api/admin/settings/policies').set('Origin', ORIGIN).set('X-CSRF-Token', csrf).send(value as object);
+
+    expect((await save({ returns: { title: 'Returns', body: 'Thirty days.', approved: true } })).status).toBe(200);
+    const returns = await request(server).get('/api/pages/returns');
+    expect(returns.body).toMatchObject({ title: 'Returns', body: 'Thirty days.', approved: true });
+    expect((await request(server).get('/api/pages/shipping')).body).toMatchObject({ title: 'Shipping Policy', approved: false });
+
+    expect((await save({ notAPage: { title: 'x', body: 'y', approved: true } })).status).toBe(400);
+  });
+});

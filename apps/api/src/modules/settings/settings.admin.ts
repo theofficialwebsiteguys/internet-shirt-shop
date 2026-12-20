@@ -68,7 +68,8 @@ const schemas = {
     sizeChart: z.array(z.object({ size: z.string().max(10), widthIn: nullableText(10), lengthIn: nullableText(10), sleeveIn: nullableText(10) })).max(12),
     verified: z.boolean(),
   })).max(20),
-  policies: z.record(z.enum(POLICY_KEYS), z.object({
+  // partialRecord: the admin saves one page at a time; z.record would demand every key.
+  policies: z.partialRecord(z.enum(POLICY_KEYS), z.object({
     title: z.string().trim().min(1).max(120),
     body: z.string().trim().min(1).max(30_000),
     approved: z.boolean(),
